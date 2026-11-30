@@ -6,7 +6,8 @@ test('받침 있는 두 글자', () => {
 
 test('겹모음은 쪼갠다', () => {
   expect(decompose('과자')).toEqual(['ㄱ', 'ㅗ', 'ㅏ', 'ㅈ', 'ㅏ']);
-  expect(decompose('꽤')).toEqual(['ㄲ', 'ㅗ', 'ㅏ', 'ㅣ']);
+  expect(decompose('꽤')).toEqual(['ㄲ', 'ㅗ', 'ㅐ']);
+  expect(decompose('웨')).toEqual(['ㅇ', 'ㅜ', 'ㅔ']);
   expect(decompose('의')).toEqual(['ㅇ', 'ㅡ', 'ㅣ']);
 });
 
@@ -31,8 +32,15 @@ test('쌍자음은 한 칸', () => {
   expect(decompose('짜')).toEqual(['ㅉ', 'ㅏ']);
 });
 
-test('쪼갠 결과는 낱자 29자 안', () => {
+test('키보드에 있는 모음 ㅐ ㅔ ㅒ ㅖ 는 한 칸', () => {
+  expect(decompose('개')).toEqual(['ㄱ', 'ㅐ']);
+  expect(decompose('세')).toEqual(['ㅅ', 'ㅔ']);
+  expect(decompose('얘')).toEqual(['ㅇ', 'ㅒ']);
+  expect(decompose('예')).toEqual(['ㅇ', 'ㅖ']);
+});
+
+test('쪼갠 결과는 낱자 33자 안', () => {
   const basic = new Set([...CONSONANTS, ...DOUBLE_CONSONANTS, ...VOWELS]);
-  expect(basic.size).toBe(29);
-  for (const ch of '각뷁쀍홟읊꺾씨') decompose(ch)!.forEach((j) => expect(basic.has(j)).toBe(true));
+  expect(basic.size).toBe(33);
+  for (const ch of '각뷁쀍홟읊꺾씨왜웨얘예의') decompose(ch)!.forEach((j) => expect(basic.has(j)).toBe(true));
 });

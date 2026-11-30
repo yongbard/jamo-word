@@ -10,7 +10,7 @@
 
 ## 현재 상태
 
-2026-11-30 구현 완료, main 합침, 배포됨 https://yongbard.github.io/jamo-word/ . 오늘의 단어 + 연습, 쌍자음은 한 칸, 원고지 디자인(라이트·다크).
+2026-11-30 구현 완료, main 합침, 배포됨 https://yongbard.github.io/jamo-word/ . 오늘의 단어 + 연습, 키보드에 있는 글자(쌍자음, ㅐㅔㅒㅖ)는 한 칸, 원고지 디자인(라이트·다크).
 
 - 설계: docs/2026-11-30-jamo-word-design.md
 - 구현 계획: docs/2026-11-30-jamo-word-plan.md (작업 6개)
@@ -19,8 +19,8 @@
 
 국립국어원 한국어기초사전(CC BY-SA 2.0 KR). Hugging Face hac541309/basic_korean_dict 의 parquet(88MB, 74,936줄, xls_20230601 기준)을 data/raw/basic_korean_dict.parquet 에 받아(git 제외) npm run words 로 단어 목록을 만든다.
 
-- src/data/answers.json — 정답 946개(초급·중급 명사, 낱자 5개, 오늘의 단어 순서로 섞음, 시드 20261201). 배포 뒤에는 순서를 바꾸지 않고 끝에만 덧붙인다.
-- src/data/guesses.json — 받을 단어 낱자열 5,259개(품사 무관).
+- src/data/answers.json — 정답 1,091개(초급·중급 명사, 낱자 5개, 오늘의 단어 순서로 섞음, 시드 20261201). 배포 뒤에는 순서를 바꾸지 않고 끝에만 덧붙인다.
+- src/data/guesses.json — 받을 단어 낱자열 6,222개(품사 무관).
 - 만든 목록도 CC BY-SA 2.0 KR 을 따른다.
 
 ## 모델(출처)
@@ -39,7 +39,7 @@ jamo_word_261130/
 ├── conversations/                대화 기록 (raw/ 는 git 제외)
 └── src/
     ├── index.html, main.ts, style.css   화면(원고지 판, 낱자 키보드, 놀이 방법 창)
-    ├── core/jamo.ts       음절 → 낱자 29개(쌍자음 한 칸, 겹모음·겹받침 쪼갬)
+    ├── core/jamo.ts       음절 → 낱자 33개(키보드에 있는 글자는 한 칸, 없는 겹모음·겹받침은 쪼갬)
     ├── core/score.ts      칸 색 판정, 키보드 색
     ├── core/game.ts       판 진행(5칸, 6번)
     ├── core/daily.ts      오늘 번호(KST, 2026-12-01 = 1번)
@@ -48,7 +48,7 @@ jamo_word_261130/
     ├── data/answers.json, guesses.json   단어 목록(npm run words 로 만듦)
     └── tools/words.ts, build-words.ts    사전 → 단어 목록
 ```
-시험은 각 모듈 옆 {이름}.test.ts (28개).
+시험은 각 모듈 옆 {이름}.test.ts (30개).
 
 ## 실행
 

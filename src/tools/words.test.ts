@@ -32,6 +32,11 @@ test('낱자열이 같으면 정답은 하나만', () => {
   expect(guesses).toEqual(['ㅅㅏㄱㅗㅏ']);
 });
 
+test('ㅐ 는 한 칸으로 센다', () => {
+  const { answers } = buildLists([e('대학'), e('무게')], 1);
+  expect(answers.map((a) => a.jamo)).toEqual(['ㄷㅐㅎㅏㄱ']);
+});
+
 test('쌍자음은 한 칸으로 센다', () => {
   const { answers } = buildLists([e('싸움'), e('까치'), e('가까')], 1);
   expect(answers.map((a) => a.jamo)).toEqual(['ㅆㅏㅇㅜㅁ']);

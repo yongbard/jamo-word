@@ -2,13 +2,13 @@
 export type KeyAction = { type: 'jamo'; jamo: string[] } | { type: 'enter' } | { type: 'back' };
 
 const LAYOUT: Record<string, string> = {
-  Q: 'ㅂ', W: 'ㅈ', E: 'ㄷ', R: 'ㄱ', T: 'ㅅ', Y: 'ㅛ', U: 'ㅕ', I: 'ㅑ', O: 'ㅏㅣ', P: 'ㅓㅣ',
+  Q: 'ㅂ', W: 'ㅈ', E: 'ㄷ', R: 'ㄱ', T: 'ㅅ', Y: 'ㅛ', U: 'ㅕ', I: 'ㅑ', O: 'ㅐ', P: 'ㅔ',
   A: 'ㅁ', S: 'ㄴ', D: 'ㅇ', F: 'ㄹ', G: 'ㅎ', H: 'ㅗ', J: 'ㅓ', K: 'ㅏ', L: 'ㅣ',
   Z: 'ㅋ', X: 'ㅌ', C: 'ㅊ', V: 'ㅍ', B: 'ㅠ', N: 'ㅜ', M: 'ㅡ',
 };
 
 // Shift 를 누르면 쌍자음·ㅒ·ㅖ. 나머지 자리는 Shift 없을 때와 같다.
-const SHIFTED: Record<string, string> = { Q: 'ㅃ', W: 'ㅉ', E: 'ㄸ', R: 'ㄲ', T: 'ㅆ', O: 'ㅑㅣ', P: 'ㅕㅣ' };
+const SHIFTED: Record<string, string> = { Q: 'ㅃ', W: 'ㅉ', E: 'ㄸ', R: 'ㄲ', T: 'ㅆ', O: 'ㅒ', P: 'ㅖ' };
 
 export function keyAction(e: { code: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean }): KeyAction | null {
   if (e.ctrlKey || e.altKey || e.metaKey) return null;
@@ -27,13 +27,9 @@ export const TOUCH_ROWS: string[][] = [
   ['enter'],
 ];
 
-// 두 칸으로 들어가는 모음은 키에 합친 글자로 보여 준다
-const COMPOSED: Record<string, string> = { ㅏㅣ: 'ㅐ', ㅓㅣ: 'ㅔ', ㅑㅣ: 'ㅒ', ㅕㅣ: 'ㅖ' };
-
 /** 화면 키에 쓸 글자. 낱자 키가 아니면 code 그대로(shift, back, enter). */
 export function keyLabel(code: string, shifted: boolean): string {
   const a = code.startsWith('Key') ? keyAction({ code, shiftKey: shifted }) : null;
   if (!a || a.type !== 'jamo') return code;
-  const s = a.jamo.join('');
-  return COMPOSED[s] ?? s;
+  return a.jamo.join('');
 }
