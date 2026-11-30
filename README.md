@@ -10,7 +10,7 @@
 
 ## 현재 상태
 
-2026-11-30 설계·구현 계획 작성. 코드 없음, 실행 방식 선택 대기.
+2026-11-30 구현 완료(브랜치 feat/game), 배포 전. 오늘의 단어 + 연습, 쌍자음은 한 칸, 원고지 디자인(라이트·다크).
 
 - 설계: docs/2026-11-30-jamo-word-design.md
 - 구현 계획: docs/2026-11-30-jamo-word-plan.md (작업 6개)
@@ -31,17 +31,39 @@
 
 ```
 jamo_word_261130/
-├── README.md        현재 상태
-├── HISTORY.md       작업 이력
-├── docs/            설계·계획
-└── conversations/   대화 기록
+├── README.md, HISTORY.md
+├── package.json, tsconfig.json, vite.config.ts   (base /jamo-word/)
+├── .github/workflows/pages.yml   main push → 시험·빌드 → GitHub Pages
+├── data/raw/                     사전 parquet (git 제외)
+├── docs/                         설계·계획
+├── conversations/                대화 기록 (raw/ 는 git 제외)
+└── src/
+    ├── index.html, main.ts, style.css   화면(원고지 판, 낱자 키보드, 놀이 방법 창)
+    ├── core/jamo.ts       음절 → 낱자 29개(쌍자음 한 칸, 겹모음·겹받침 쪼갬)
+    ├── core/score.ts      칸 색 판정, 키보드 색
+    ├── core/game.ts       판 진행(5칸, 6번)
+    ├── core/daily.ts      오늘 번호(KST, 2026-12-01 = 1번)
+    ├── core/storage.ts    오늘 판 저장(localStorage)
+    ├── core/keymap.ts     컴퓨터 키보드(두벌식, Shift 쌍자음)
+    ├── data/answers.json, guesses.json   단어 목록(npm run words 로 만듦)
+    └── tools/words.ts, build-words.ts    사전 → 단어 목록
 ```
+시험은 각 모듈 옆 {이름}.test.ts (26개).
 
 ## 실행
 
-아직 없음. 구현 뒤 Node 24 + npm(dev, test, build, words).
+Node 24 + npm (conda env 안 씀).
+
+```
+npm install
+npm run dev         개발 서버 (http://localhost:5173/jamo-word/)
+npm test            시험
+npm run typecheck   타입 검사
+npm run build       dist/ 로 빌드
+npm run words       사전 parquet → src/data/*.json (없으면 내려받음)
+```
 
 ## 경로
 
 - 로컬: C:\Users\USER\Desktop\yongbeom\jamo_word_261130
-- 배포 예정: https://yongbard.github.io/jamo-word/ (레포 yongbard/jamo-word, 아직 없음)
+- 배포 예정: https://yongbard.github.io/jamo-word/ (레포 yongbard/jamo-word, 아직 없음). main push 시 Actions 가 자동 배포.

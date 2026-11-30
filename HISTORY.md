@@ -15,3 +15,4 @@
 - Task 4: 판 진행 src/core/game.ts, 오늘 번호 daily.ts(KST, 2026-12-01 = 1번), 저장 storage.ts(키 jamo-word:daily). 시험 누적 23개.
 - Task 5: 화면(원고지 디자인). src/index.html, main.ts, style.css, core/keymap.ts. 글꼴 Noto Serif KR·IBM Plex Sans KR(Google Fonts). 시험 24개.
 - 변경(사용자 요청 "쌍자음은 하나의 입력으로"): 쌍자음 ㄲ ㄸ ㅃ ㅆ ㅉ 을 한 칸, 따로 된 낱자로. 키보드에 쌍자음 줄, Shift+QWERT. 단어 목록 다시 만듦: 정답 946개(쌍자음 든 것 28개), 받을 단어 5,259개. 시험 26개.
+- Task 6: 배포 설정. vite base /jamo-word/, .github/workflows/pages.yml(typecheck·test·build 후 Pages). README 현재 상태·폴더 구조·실행 정리.
