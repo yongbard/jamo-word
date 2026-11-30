@@ -165,7 +165,7 @@ function renderBoard() {
   }
 }
 
-const KEY_ROWS: string[][] = [
+const KEY_ROWS: (readonly string[])[] = [
   CONSONANTS.slice(0, 7),
   CONSONANTS.slice(7),
   DOUBLE_CONSONANTS,
