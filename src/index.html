@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1b1d21" media="(prefers-color-scheme: dark)" />
+  <meta name="description" content="자음·모음 다섯 개로 된 낱말을 여섯 번 안에 맞히는 놀이" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%222%22 y=%222%22 width=%2228%22 height=%2228%22 rx=%223%22 fill=%22%23b8432e%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2219%22 font-weight=%22900%22 text-anchor=%22middle%22 fill=%22%23fff6ee%22 font-family=%22serif%22%3E%EB%82%B1%3C/text%3E%3C/svg%3E" />
+  <title>다섯 낱자</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&family=Noto+Serif+KR:wght@600;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <h1 class="title"><span class="seal" aria-hidden="true">낱</span>다섯 낱자</h1>
+      <nav class="modes" aria-label="모드">
+        <button type="button" class="mode" data-mode="daily" id="mode-daily">오늘</button>
+        <button type="button" class="mode" data-mode="practice">연습</button>
+      </nav>
+      <button type="button" class="help-btn" id="help-open" aria-label="놀이 방법">?</button>
+    </header>
+
+    <main class="stage">
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="board" id="board" aria-label="판"></div>
+    </main>
+
+    <section class="result" id="result" hidden aria-live="polite">
+      <p class="result-line" id="result-line"></p>
+      <p class="result-word" id="result-word"></p>
+      <p class="result-jamo" id="result-jamo"></p>
+      <p class="result-meaning" id="result-meaning"></p>
+      <button type="button" class="ink-btn" id="result-btn"></button>
+    </section>
+
+    <div class="keys" id="keys" aria-label="낱자 키보드"></div>
+
+    <footer class="credit">단어: 국립국어원 한국어기초사전 (CC BY-SA 2.0 KR)</footer>
+  </div>
+
+  <dialog class="help" id="help">
+    <h2>놀이 방법</h2>
+    <p>자음·모음 낱자 <b>다섯 개</b>로 된 낱말을 여섯 번 안에 맞혀요. 겹낱자는 나눠서 써요. <span class="nowrap">ㅘ = ㅗ ㅏ</span>, <span class="nowrap">ㄲ = ㄱ ㄱ</span></p>
+    <div class="help-row" aria-label="사랑">
+      <span class="cell green">ㅅ</span><span class="cell">ㅏ</span><span class="cell">ㄹ</span><span class="cell">ㅏ</span><span class="cell">ㅇ</span>
+    </div>
+    <p><b class="t-green">초록</b> 그 자리에 맞는 낱자</p>
+    <div class="help-row" aria-label="과자">
+      <span class="cell">ㄱ</span><span class="cell">ㅗ</span><span class="cell yellow">ㅏ</span><span class="cell">ㅈ</span><span class="cell">ㅏ</span>
+    </div>
+    <p><b class="t-yellow">노랑</b> 들어 있지만 자리가 다른 낱자</p>
+    <div class="help-row" aria-label="나물">
+      <span class="cell">ㄴ</span><span class="cell">ㅏ</span><span class="cell gray">ㅁ</span><span class="cell">ㅜ</span><span class="cell">ㄹ</span>
+    </div>
+    <p><b class="t-gray">회색</b> 정답에 없는 낱자</p>
+    <p class="help-note">사전에 있는 낱말만 낼 수 있어요. 오늘의 단어는 하루에 하나, 연습은 몇 번이든.</p>
+    <form method="dialog"><button class="ink-btn">시작하기</button></form>
+  </dialog>
+
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
