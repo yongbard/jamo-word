@@ -18,3 +18,8 @@
 - Task 6: 배포 설정. vite base /jamo-word/, .github/workflows/pages.yml(typecheck·test·build 후 Pages). README 현재 상태·폴더 구조·실행 정리.
 - Task 2(기록 누락분): 색 판정 src/core/score.ts(초록 먼저, 같은 낱자는 정답 개수만큼), 키보드 색 합치기.
 - 최종 검토(새 검토 에이전트) 뒤 고침: 열어 둔 탭이 날짜(KST)가 바뀌면 오늘 판을 새로 시작, 짧은 화면(375×548 등)에서 판이 키보드를 덮지 않게 판 크기를 남은 높이에 맞추고 키보드를 줄임, 놀이 방법 창 안쪽을 눌러도 안 닫힘, 키를 누를 때 화면이 흔들리지 않음. headless Chrome 확인 스크립트로 고치기 전 실패·고친 뒤 통과 확인. 미룬 작은 과제 6개는 대화 요약에 적음.
+
+## 2026-11-30 배포
+
+- feat/game 을 main 에 합침(fast-forward), 합친 결과 시험 26개 통과. 공개 레포 yongbard/jamo-word 생성, main push(사용자 승인), Pages 소스를 GitHub Actions 로 설정.
+- Actions run 46333378994 성공. https://yongbard.github.io/jamo-word/ 응답 200, headless Chrome 으로 한 줄 입력 확인.

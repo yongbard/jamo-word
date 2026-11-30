@@ -10,7 +10,7 @@
 
 ## 현재 상태
 
-2026-11-30 구현 완료(브랜치 feat/game), 배포 전. 오늘의 단어 + 연습, 쌍자음은 한 칸, 원고지 디자인(라이트·다크).
+2026-11-30 구현 완료, main 합침, 배포됨 https://yongbard.github.io/jamo-word/ . 오늘의 단어 + 연습, 쌍자음은 한 칸, 원고지 디자인(라이트·다크).
 
 - 설계: docs/2026-11-30-jamo-word-design.md
 - 구현 계획: docs/2026-11-30-jamo-word-plan.md (작업 6개)
@@ -66,4 +66,4 @@ npm run words       사전 parquet → src/data/*.json (없으면 내려받음)
 ## 경로
 
 - 로컬: C:\Users\USER\Desktop\yongbeom\jamo_word_261130
-- 배포 예정: https://yongbard.github.io/jamo-word/ (레포 yongbard/jamo-word, 아직 없음). main push 시 Actions 가 자동 배포.
+- 배포: https://yongbard.github.io/jamo-word/ (공개 레포 https://github.com/yongbard/jamo-word). main push 시 Actions 가 시험·빌드 후 자동 배포.
