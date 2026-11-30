@@ -42,8 +42,9 @@
     <footer class="credit">단어: 국립국어원 한국어기초사전 (CC BY-SA 2.0 KR)</footer>
   </div>
 
-  <dialog class="help" id="help">
-    <h2>놀이 방법</h2>
+  <dialog class="help" id="help" aria-labelledby="help-title">
+    <div class="help-body">
+    <h2 id="help-title">놀이 방법</h2>
     <p>자음·모음 낱자 <b>다섯 개</b>로 된 낱말을 여섯 번 안에 맞혀요. 쌍자음 ㄲ ㄸ ㅃ ㅆ ㅉ 은 한 칸, 겹모음·겹받침은 나눠서 써요. <span class="nowrap">ㅘ = ㅗ ㅏ</span>, <span class="nowrap">ㄳ = ㄱ ㅅ</span></p>
     <div class="help-row" aria-label="사랑">
       <span class="cell green">ㅅ</span><span class="cell">ㅏ</span><span class="cell">ㄹ</span><span class="cell">ㅏ</span><span class="cell">ㅇ</span>
@@ -59,6 +60,7 @@
     <p><b class="t-gray">회색</b> 정답에 없는 낱자</p>
     <p class="help-note">사전에 있는 낱말만 낼 수 있어요. 오늘의 단어는 하루에 하나, 연습은 몇 번이든.</p>
     <form method="dialog"><button class="ink-btn">시작하기</button></form>
+    </div>
   </dialog>
 
   <script type="module" src="./main.ts"></script>

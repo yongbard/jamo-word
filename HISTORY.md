@@ -16,3 +16,5 @@
 - Task 5: 화면(원고지 디자인). src/index.html, main.ts, style.css, core/keymap.ts. 글꼴 Noto Serif KR·IBM Plex Sans KR(Google Fonts). 시험 24개.
 - 변경(사용자 요청 "쌍자음은 하나의 입력으로"): 쌍자음 ㄲ ㄸ ㅃ ㅆ ㅉ 을 한 칸, 따로 된 낱자로. 키보드에 쌍자음 줄, Shift+QWERT. 단어 목록 다시 만듦: 정답 946개(쌍자음 든 것 28개), 받을 단어 5,259개. 시험 26개.
 - Task 6: 배포 설정. vite base /jamo-word/, .github/workflows/pages.yml(typecheck·test·build 후 Pages). README 현재 상태·폴더 구조·실행 정리.
+- Task 2(기록 누락분): 색 판정 src/core/score.ts(초록 먼저, 같은 낱자는 정답 개수만큼), 키보드 색 합치기.
+- 최종 검토(새 검토 에이전트) 뒤 고침: 열어 둔 탭이 날짜(KST)가 바뀌면 오늘 판을 새로 시작, 짧은 화면(375×548 등)에서 판이 키보드를 덮지 않게 판 크기를 남은 높이에 맞추고 키보드를 줄임, 놀이 방법 창 안쪽을 눌러도 안 닫힘, 키를 누를 때 화면이 흔들리지 않음. headless Chrome 확인 스크립트로 고치기 전 실패·고친 뒤 통과 확인. 미룬 작은 과제 6개는 대화 요약에 적음.

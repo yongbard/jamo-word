@@ -15,8 +15,8 @@ const answers = answersData as Answer[];
 const words = new Set(guessesData as string[]);
 const isWord = (key: string) => words.has(key);
 const store = getStore();
-const today = dayNumber(new Date());
-const todayAnswer = pickForDay(today, answers);
+let today = dayNumber(new Date());
+let todayAnswer = pickForDay(today, answers);
 
 const REVEAL_STEP = 110; // 칸마다 색이 찍히는 간격(ms)
 const REVEAL_MS = 380 + REVEAL_STEP * (WORD_LEN - 1);
@@ -51,6 +51,16 @@ function startDaily(): Play {
   return play;
 }
 
+/** KST 날짜가 바뀌었으면 오늘 판을 새로 시작한다. 열어 둔 탭이 밤을 넘겨도 어제 판이 남지 않게. */
+function refreshDay(): boolean {
+  const day = dayNumber(new Date());
+  if (day === today) return false;
+  today = day;
+  todayAnswer = pickForDay(today, answers);
+  plays.daily = startDaily();
+  return true;
+}
+
 function startPractice(): Play {
   if (answers.length < 2) return fresh(answers[0]);
   let a: Answer;
@@ -76,8 +86,14 @@ function backspace() {
 }
 
 function enter() {
+  if (busy) return;
+  if (refreshDay() && mode === 'daily') {
+    render();
+    toast('날짜가 바뀌어 새 단어예요');
+    return;
+  }
   const play = plays[mode];
-  if (busy || play.game.status !== 'playing') return;
+  if (play.game.status !== 'playing') return;
   const r = submitGuess(play.game, play.input, isWord);
   if (!r.ok) {
     if (r.reason === 'short') reject('낱자 5개를 채워 주세요');
@@ -260,6 +276,12 @@ window.addEventListener('keydown', (e) => {
   else if (a.type === 'back') backspace();
   else typeJamo(a.jamo);
 });
+
+for (const ev of ['visibilitychange', 'pageshow', 'focus']) {
+  (ev === 'visibilitychange' ? document : window).addEventListener(ev, () => {
+    if (!busy && document.visibilityState === 'visible' && refreshDay()) render();
+  });
+}
 
 buildKeys();
 render();
