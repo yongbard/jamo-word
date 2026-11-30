@@ -1,0 +1,21 @@
+{
+  "name": "jamo-word",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "words": "tsx src/tools/build-words.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "hyparquet": "^1.33.2",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vitest": "^1.6.1"
+  }
+}

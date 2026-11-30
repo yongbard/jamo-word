@@ -6,3 +6,8 @@
 - 사용자 결정: 겹낱자는 기본 낱자로 쪼갬, 오늘의 단어 + 무한 연습, 사전에 있는 단어만 받음, GitHub Pages 공개 레포.
 - 데이터: 국립국어원 한국어기초사전, Hugging Face hac541309/basic_korean_dict (parquet 88MB, 74,936줄, xls_20230601 기준). 아직 받지 않음.
 - 결과 파일: docs/2026-11-30-jamo-word-design.md, docs/2026-11-30-jamo-word-plan.md
+
+## 2026-11-30 구현 시작 (브랜치 feat/game)
+
+- 실행 방식: Native(사용자 선택). 진행 기록 .superpowers/sdd/2026-11-30-jamo-word-plan/progress.md (git 제외).
+- Task 1: Vite 5 + TS 5 + vitest 1 뼈대, 낱자 쪼개기 src/core/jamo.ts (시험 5개).
