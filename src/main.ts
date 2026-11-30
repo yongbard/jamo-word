@@ -1,7 +1,7 @@
 import answersData from './data/answers.json';
 import guessesData from './data/guesses.json';
 import type { Answer } from './tools/words';
-import { CONSONANTS, VOWELS } from './core/jamo';
+import { CONSONANTS, DOUBLE_CONSONANTS, VOWELS } from './core/jamo';
 import { mergeKeyColors, type Color } from './core/score';
 import { newGame, submitGuess, MAX_ROWS, WORD_LEN, type GameState } from './core/game';
 import { dayNumber, pickForDay } from './core/daily';
@@ -168,6 +168,7 @@ function renderBoard() {
 const KEY_ROWS: string[][] = [
   CONSONANTS.slice(0, 7),
   CONSONANTS.slice(7),
+  DOUBLE_CONSONANTS,
   VOWELS.slice(0, 5),
   ['back', ...VOWELS.slice(5), 'enter'],
 ];
@@ -189,7 +190,7 @@ function buildKeys() {
         b.textContent = '입력';
       } else {
         b.textContent = k;
-        b.classList.add(VOWELS.includes(k) ? 'vowel' : 'consonant');
+        b.classList.add(VOWELS.includes(k) ? 'vowel' : DOUBLE_CONSONANTS.includes(k) ? 'double' : 'consonant');
       }
       rowEl.append(b);
     }

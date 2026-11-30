@@ -7,10 +7,14 @@ const LAYOUT: Record<string, string> = {
   Z: 'ㅋ', X: 'ㅌ', C: 'ㅊ', V: 'ㅍ', B: 'ㅠ', N: 'ㅜ', M: 'ㅡ',
 };
 
-export function keyAction(e: { code: string; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean }): KeyAction | null {
+// Shift 를 누르면 쌍자음·ㅒ·ㅖ. 나머지 자리는 Shift 없을 때와 같다.
+const SHIFTED: Record<string, string> = { Q: 'ㅃ', W: 'ㅉ', E: 'ㄸ', R: 'ㄲ', T: 'ㅆ', O: 'ㅑㅣ', P: 'ㅕㅣ' };
+
+export function keyAction(e: { code: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean }): KeyAction | null {
   if (e.ctrlKey || e.altKey || e.metaKey) return null;
   if (e.code === 'Enter' || e.code === 'NumpadEnter') return { type: 'enter' };
   if (e.code === 'Backspace') return { type: 'back' };
-  const jamo = e.code.startsWith('Key') ? LAYOUT[e.code.slice(3)] : undefined;
+  const letter = e.code.startsWith('Key') ? e.code.slice(3) : '';
+  const jamo = (e.shiftKey && SHIFTED[letter]) || LAYOUT[letter];
   return jamo ? { type: 'jamo', jamo: [...jamo] } : null;
 }

@@ -19,8 +19,8 @@
 
 국립국어원 한국어기초사전(CC BY-SA 2.0 KR). Hugging Face hac541309/basic_korean_dict 의 parquet(88MB, 74,936줄, xls_20230601 기준)을 data/raw/basic_korean_dict.parquet 에 받아(git 제외) npm run words 로 단어 목록을 만든다.
 
-- src/data/answers.json — 정답 927개(초급·중급 명사, 낱자 5개, 오늘의 단어 순서로 섞음, 시드 20261201). 배포 뒤에는 순서를 바꾸지 않고 끝에만 덧붙인다.
-- src/data/guesses.json — 받을 단어 낱자열 5,078개(품사 무관).
+- src/data/answers.json — 정답 946개(초급·중급 명사, 낱자 5개, 오늘의 단어 순서로 섞음, 시드 20261201). 배포 뒤에는 순서를 바꾸지 않고 끝에만 덧붙인다.
+- src/data/guesses.json — 받을 단어 낱자열 5,259개(품사 무관).
 - 만든 목록도 CC BY-SA 2.0 KR 을 따른다.
 
 ## 모델(출처)

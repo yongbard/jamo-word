@@ -27,9 +27,14 @@ test('정답과 받을 단어 고르기', () => {
 });
 
 test('낱자열이 같으면 정답은 하나만', () => {
-  const { answers, guesses } = buildLists([e('가까'), e('각가')], 1);  // 둘 다 ㄱㅏㄱㄱㅏ
+  const { answers, guesses } = buildLists([e('사과'), { ...e('사과'), meaning: '잘못을 빎' }], 1);  // 동음이의어
   expect(answers).toHaveLength(1);
-  expect(guesses).toEqual(['ㄱㅏㄱㄱㅏ']);
+  expect(guesses).toEqual(['ㅅㅏㄱㅗㅏ']);
+});
+
+test('쌍자음은 한 칸으로 센다', () => {
+  const { answers } = buildLists([e('싸움'), e('까치'), e('가까')], 1);
+  expect(answers.map((a) => a.jamo)).toEqual(['ㅆㅏㅇㅜㅁ']);
 });
 
 test('같은 시드면 같은 순서', () => {
