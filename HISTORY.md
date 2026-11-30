@@ -11,3 +11,4 @@
 
 - 실행 방식: Native(사용자 선택). 진행 기록 .superpowers/sdd/2026-11-30-jamo-word-plan/progress.md (git 제외).
 - Task 1: Vite 5 + TS 5 + vitest 1 뼈대, 낱자 쪼개기 src/core/jamo.ts (시험 5개).
+- Task 3: 단어 목록. 입력 data/raw/basic_korean_dict.parquet (74,936줄). 결과 src/data/answers.json 정답 927개, src/data/guesses.json 받을 단어 5,078개. 시드 20261201. 만드는 코드 src/tools/words.ts, build-words.ts.
