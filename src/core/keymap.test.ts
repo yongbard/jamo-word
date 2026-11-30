@@ -1,4 +1,4 @@
-import { keyAction } from './keymap';
+import { keyAction, keyLabel, TOUCH_ROWS } from './keymap';
 
 test('keyAction', () => {
   expect(keyAction({ code: 'KeyR' })).toEqual({ type: 'jamo', jamo: ['ㄱ'] });
@@ -18,4 +18,19 @@ test('keyAction', () => {
   expect(keyAction({ code: 'KeyR', ctrlKey: true })).toBeNull();
   expect(keyAction({ code: 'KeyR', metaKey: true })).toBeNull();
   expect(keyAction({ code: 'Digit1' })).toBeNull();
+});
+
+test('화면 키보드는 휴대폰 두벌식 배열', () => {
+  const labels = TOUCH_ROWS.map((row) => row.map((code) => keyLabel(code, false)).join(' '));
+  expect(labels).toEqual([
+    'ㅂ ㅈ ㄷ ㄱ ㅅ ㅛ ㅕ ㅑ ㅐ ㅔ',
+    'ㅁ ㄴ ㅇ ㄹ ㅎ ㅗ ㅓ ㅏ ㅣ',
+    'shift ㅋ ㅌ ㅊ ㅍ ㅠ ㅜ ㅡ back',
+    'enter',
+  ]);
+});
+
+test('Shift 를 누르면 쌍자음·ㅒ·ㅖ 로 바뀌고 나머지는 그대로', () => {
+  expect(['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyO', 'KeyP', 'KeyK'].map((c) => keyLabel(c, true)))
+    .toEqual(['ㅃ', 'ㅉ', 'ㄸ', 'ㄲ', 'ㅆ', 'ㅒ', 'ㅖ', 'ㅏ']);
 });

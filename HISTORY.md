@@ -23,3 +23,9 @@
 
 - feat/game 을 main 에 합침(fast-forward), 합친 결과 시험 26개 통과. 공개 레포 yongbard/jamo-word 생성, main push(사용자 승인), Pages 소스를 GitHub Actions 로 설정.
 - Actions run 46333378994 성공. https://yongbard.github.io/jamo-word/ 응답 200, headless Chrome 으로 한 줄 입력 확인.
+
+## 2026-11-30 화면 키보드 바꿈 (브랜치 feat/touch-keys)
+
+- 사용자 의견: 휴대폰 키보드 배열이 어색, PC 키보드는 좋음. → 화면 키보드를 휴대폰 두벌식 배열로(사용자 선택). ⇧ 한 번 누르면 쌍자음·ㅒㅖ, 한 글자 뒤 풀림. ㅐㅔ 키는 두 칸. 키 줄이 5줄 → 4줄이라 판이 커짐(390×664 에서 판 너비 약 250 → 300px).
+- 어두운 화면에서 회색(없는 낱자) 키를 흐리게. 놀이 방법 문구에 ⇧ 안내.
+- 시험 28개(keymap 에 배열·⇧ 글자 시험 추가). headless Chrome 으로 390×664·375×548·다크 확인, 앞선 고침 확인 7개 모두 통과.

@@ -1,12 +1,12 @@
 import answersData from './data/answers.json';
 import guessesData from './data/guesses.json';
 import type { Answer } from './tools/words';
-import { CONSONANTS, DOUBLE_CONSONANTS, VOWELS } from './core/jamo';
+import { VOWELS } from './core/jamo';
 import { mergeKeyColors, type Color } from './core/score';
 import { newGame, submitGuess, MAX_ROWS, WORD_LEN, type GameState } from './core/game';
 import { dayNumber, pickForDay } from './core/daily';
 import { getStore, loadDaily, saveDaily } from './core/storage';
-import { keyAction } from './core/keymap';
+import { keyAction, keyLabel, TOUCH_ROWS } from './core/keymap';
 
 type Mode = 'daily' | 'practice';
 interface Play { answer: Answer; game: GameState; input: string[]; keyColors: Record<string, Color> }
@@ -181,52 +181,65 @@ function renderBoard() {
   }
 }
 
-const KEY_ROWS: (readonly string[])[] = [
-  CONSONANTS.slice(0, 7),
-  CONSONANTS.slice(7),
-  DOUBLE_CONSONANTS,
-  VOWELS.slice(0, 5),
-  ['back', ...VOWELS.slice(5), 'enter'],
-];
+let shifted = false; // 화면 ⇧: 한 글자 넣으면 풀린다
 
 function buildKeys() {
-  for (const row of KEY_ROWS) {
+  for (const row of TOUCH_ROWS) {
     const rowEl = document.createElement('div');
     rowEl.className = 'key-row';
-    for (const k of row) {
+    for (const code of row) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'key';
-      b.dataset.key = k;
-      if (k === 'back') {
-        b.classList.add('wide');
-        b.textContent = '지우기';
-      } else if (k === 'enter') {
-        b.classList.add('wide', 'enter');
+      b.dataset.code = code;
+      if (code === 'shift') {
+        b.classList.add('side');
+        b.textContent = '⇧';
+        b.setAttribute('aria-label', '쌍자음');
+      } else if (code === 'back') {
+        b.classList.add('side');
+        b.textContent = '⌫';
+        b.setAttribute('aria-label', '지우기');
+      } else if (code === 'enter') {
+        b.classList.add('enter');
         b.textContent = '입력';
-      } else {
-        b.textContent = k;
-        b.classList.add(VOWELS.includes(k) ? 'vowel' : DOUBLE_CONSONANTS.includes(k) ? 'double' : 'consonant');
       }
       rowEl.append(b);
     }
     keysEl.append(rowEl);
   }
   keysEl.addEventListener('click', (e) => {
-    const k = (e.target as HTMLElement).closest<HTMLButtonElement>('.key')?.dataset.key;
-    if (!k) return;
+    const code = (e.target as HTMLElement).closest<HTMLButtonElement>('.key')?.dataset.code;
+    if (!code) return;
     (document.activeElement as HTMLElement | null)?.blur(); // 스페이스·엔터가 눌린 버튼을 다시 누르지 않게
-    if (k === 'back') backspace();
-    else if (k === 'enter') enter();
-    else typeJamo([k]);
+    if (code === 'shift') {
+      shifted = !shifted;
+      renderKeys();
+    } else if (code === 'back') backspace();
+    else if (code === 'enter') enter();
+    else {
+      const a = keyAction({ code, shiftKey: shifted });
+      if (a?.type === 'jamo') typeJamo(a.jamo);
+      if (shifted) {
+        shifted = false;
+        renderKeys();
+      }
+    }
   });
 }
 
 function renderKeys() {
   const colors = plays[mode].keyColors;
   for (const b of keysEl.querySelectorAll<HTMLButtonElement>('.key')) {
+    const code = b.dataset.code!;
     b.classList.remove('green', 'yellow', 'gray');
-    const c = colors[b.dataset.key!];
+    if (code === 'shift') b.setAttribute('aria-pressed', String(shifted));
+    if (!code.startsWith('Key')) continue;
+    const label = keyLabel(code, shifted);
+    b.textContent = label;
+    const a = keyAction({ code, shiftKey: shifted });
+    b.classList.toggle('vowel', a?.type === 'jamo' && VOWELS.includes(a.jamo[0]));
+    const c = colors[label]; // ㅐ·ㅔ 같은 두 칸 키는 색이 없다
     if (c) b.classList.add(c);
   }
 }

@@ -18,3 +18,22 @@ export function keyAction(e: { code: string; shiftKey?: boolean; ctrlKey?: boole
   const jamo = (e.shiftKey && SHIFTED[letter]) || LAYOUT[letter];
   return jamo ? { type: 'jamo', jamo: [...jamo] } : null;
 }
+
+// 화면 키보드: 휴대폰 두벌식 배열. 칸은 e.code 이름이라 컴퓨터 키보드와 같은 표를 쓴다.
+export const TOUCH_ROWS: string[][] = [
+  ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP'],
+  ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL'],
+  ['shift', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'back'],
+  ['enter'],
+];
+
+// 두 칸으로 들어가는 모음은 키에 합친 글자로 보여 준다
+const COMPOSED: Record<string, string> = { ㅏㅣ: 'ㅐ', ㅓㅣ: 'ㅔ', ㅑㅣ: 'ㅒ', ㅕㅣ: 'ㅖ' };
+
+/** 화면 키에 쓸 글자. 낱자 키가 아니면 code 그대로(shift, back, enter). */
+export function keyLabel(code: string, shifted: boolean): string {
+  const a = code.startsWith('Key') ? keyAction({ code, shiftKey: shifted }) : null;
+  if (!a || a.type !== 'jamo') return code;
+  const s = a.jamo.join('');
+  return COMPOSED[s] ?? s;
+}

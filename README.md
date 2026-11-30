@@ -44,11 +44,11 @@ jamo_word_261130/
     ├── core/game.ts       판 진행(5칸, 6번)
     ├── core/daily.ts      오늘 번호(KST, 2026-12-01 = 1번)
     ├── core/storage.ts    오늘 판 저장(localStorage)
-    ├── core/keymap.ts     컴퓨터 키보드(두벌식, Shift 쌍자음)
+    ├── core/keymap.ts     컴퓨터 키보드(두벌식, Shift 쌍자음), 화면 키보드 배열(휴대폰 두벌식)
     ├── data/answers.json, guesses.json   단어 목록(npm run words 로 만듦)
     └── tools/words.ts, build-words.ts    사전 → 단어 목록
 ```
-시험은 각 모듈 옆 {이름}.test.ts (26개).
+시험은 각 모듈 옆 {이름}.test.ts (28개).
 
 ## 실행
 

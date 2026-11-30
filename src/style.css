@@ -256,13 +256,13 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .keys { display: grid; gap: 6px; }
 .keys[hidden] { display: none; }
 
-.key-row { display: flex; gap: 5px; justify-content: center; }
+.key-row { display: flex; gap: 4px; justify-content: center; }
 
 .key {
   flex: 1 1 0;
   min-width: 0;
-  max-width: 54px;
-  height: 48px;
+  max-width: 44px;
+  height: 46px;
   padding: 0;
   border: 1px solid var(--key-edge);
   border-bottom-width: 3px;
@@ -270,26 +270,39 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   background: var(--key);
   font-family: var(--font-ink);
   font-weight: 600;
-  font-size: 22px;
+  font-size: 20px;
   transition: transform 0.05s;
 }
 .key.vowel { background: var(--key-vowel); }
-.key.double { height: 42px; font-size: 20px; max-width: 64px; }
 .key:active { transform: translateY(2px); border-bottom-width: 1px; }
 
-.key.wide {
-  flex: 1.6 1 0;
-  max-width: 86px;
+.key.side {
+  flex: 1.45 1 0;
+  max-width: 64px;
   font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 19px;
+  background: var(--key-vowel);
 }
-.key.enter { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.key.side[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.key.enter {
+  max-width: none;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
 
 .key.green, .key.yellow, .key.gray { color: var(--on-tile); border-color: rgba(0, 0, 0, 0.18); }
 .key.green { background: var(--green); }
 .key.yellow { background: var(--yellow); }
 .key.gray { background: var(--gray); }
+
+/* 어두운 화면에서는 회색 키가 빈 키와 비슷해 보여 흐리게 뺀다 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .key.gray { background: var(--paper-deep); color: #6b675f; border-color: transparent; }
+}
 
 /* ---------- 결과 ---------- */
 
@@ -385,8 +398,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   .stage { padding: 8px 0; }
   .keys { gap: 5px; }
   .key { height: 40px; font-size: 20px; }
-  .key.double { height: 34px; font-size: 18px; }
-  .key.wide { font-size: 13px; }
+  .key.enter { height: 38px; }
   .credit { padding-top: 4px; font-size: 10px; }
 }
 
