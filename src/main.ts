@@ -7,9 +7,11 @@ import { newGame, submitGuess, MAX_ROWS, WORD_LEN, type GameState } from './core
 import { dayNumber, pickForDay } from './core/daily';
 import { getStore, loadDaily, saveDaily } from './core/storage';
 import { keyAction, keyLabel, TOUCH_ROWS } from './core/keymap';
+import { createOutbox, planDailySync, type OutItem } from './core/sync';
+import { getApi, type Api } from './net/api';
 
 type Mode = 'daily' | 'practice';
-interface Play { answer: Answer; game: GameState; input: string[]; keyColors: Record<string, Color> }
+interface Play { answer: Answer; game: GameState; input: string[]; keyColors: Record<string, Color>; serverId?: number }
 
 const answers = answersData as Answer[];
 const words = new Set(guessesData as string[]);
@@ -27,12 +29,29 @@ const keysEl = $('keys');
 const toastEl = $('toast');
 const resultEl = $('result');
 
+// 서버(로그인했을 때만 기록). api 가 null 이면 손님 모드.
+let api: Api | null = null;
+let userId: string | null = null;
+let startSentDay = -Infinity; // 오늘의 단어 "시작"을 보낸 날
+let practiceLoading = false; // 서버가 연습 문제를 고르는 중
+const outbox = createOutbox(async (item: OutItem) => {
+  if (!api) return;
+  if (item.kind === 'start') await api.dailyStart(item.day);
+  else if (item.kind === 'daily') await api.dailyGuess(item.day, item.guess);
+  else await api.practiceGuess(item.id, item.guess);
+});
+const send = (item: OutItem) => {
+  if (!userId) return;
+  outbox.push(item);
+  void outbox.flush();
+};
+
 let mode: Mode = 'daily';
 let busy = false; // 색이 찍히는 동안 입력을 막는다
 let justRevealed = -1; // 방금 제출한 줄(이 줄만 찍히는 움직임)
 const plays: Record<Mode, Play> = { daily: startDaily(), practice: startPractice() };
 
-function fresh(answer: Answer): Play {
+function newPlay(answer: Answer): Play {
   return { answer, game: newGame([...answer.jamo]), input: [], keyColors: {} };
 }
 
@@ -46,7 +65,7 @@ function apply(play: Play, guess: string[]): boolean {
 }
 
 function startDaily(): Play {
-  const play = fresh(todayAnswer);
+  const play = newPlay(todayAnswer);
   for (const g of loadDaily(store, today)) apply(play, g);
   return play;
 }
@@ -62,18 +81,22 @@ function refreshDay(): boolean {
 }
 
 function startPractice(): Play {
-  if (answers.length < 2) return fresh(answers[0]);
+  if (answers.length < 2) return newPlay(answers[0]);
   let a: Answer;
   do a = answers[Math.floor(Math.random() * answers.length)];
   while (a.jamo === todayAnswer.jamo);
-  return fresh(a);
+  return newPlay(a);
 }
 
 // ---------- 입력 ----------
 
 function typeJamo(jamo: string[]) {
   const play = plays[mode];
-  if (busy || play.game.status !== 'playing') return;
+  if (busy || play.game.status !== 'playing' || (mode === 'practice' && practiceLoading)) return;
+  if (mode === 'daily' && play.game.rows.length === 0 && play.input.length === 0 && startSentDay !== today) {
+    startSentDay = today;
+    send({ kind: 'start', day: today }); // 시간은 첫 낱자를 누른 때부터
+  }
   for (const j of jamo) if (play.input.length < WORD_LEN) play.input.push(j);
   render();
 }
@@ -93,7 +116,7 @@ function enter() {
     return;
   }
   const play = plays[mode];
-  if (play.game.status !== 'playing') return;
+  if (play.game.status !== 'playing' || (mode === 'practice' && practiceLoading)) return;
   const r = submitGuess(play.game, play.input, isWord);
   if (!r.ok) {
     if (r.reason === 'short') reject('낱자 5개를 채워 주세요');
@@ -101,8 +124,14 @@ function enter() {
     return;
   }
   apply(play, play.input);
+  const guess = play.input.join('');
   play.input = [];
-  if (mode === 'daily') saveDaily(store, today, play.game.rows.map((row) => row.jamo));
+  if (mode === 'daily') {
+    saveDaily(store, today, play.game.rows.map((row) => row.jamo));
+    send({ kind: 'daily', day: today, guess });
+  } else if (play.serverId !== undefined) {
+    send({ kind: 'practice', id: play.serverId, guess });
+  }
 
   justRevealed = play.game.rows.length - 1;
   busy = true;
@@ -260,10 +289,65 @@ function renderResult() {
 // ---------- 시작 ----------
 
 $('result-btn').addEventListener('click', () => {
-  if (mode === 'practice') plays.practice = startPractice();
-  else mode = 'practice';
+  if (mode !== 'practice') mode = 'practice';
+  else if (userId) void loadServerPractice(true);
+  else plays.practice = startPractice();
   render();
 });
+
+// ---------- 서버와 맞추기 ----------
+
+/** 로그인했을 때 연습 판: 진행 중인 판이 있으면 이어 가고(새로고침해도 연승 유지), 없거나 "새 문제"면 서버가 고른다. */
+async function loadServerPractice(fresh: boolean) {
+  if (!api) return;
+  practiceLoading = true;
+  try {
+    const cur = fresh ? null : await api.practiceCurrent();
+    const next = cur ?? { ...(await api.practiceNew()), guesses: [] as string[] };
+    const play = newPlay(answers[next.answerIdx]);
+    play.serverId = next.id;
+    for (const g of next.guesses) apply(play, [...g]);
+    plays.practice = play;
+  } catch {
+    // 서버를 못 쓰면 지금 판으로 계속(기록되지 않음)
+  } finally {
+    practiceLoading = false;
+    if (mode === 'practice') render();
+  }
+}
+
+/** 로그인한 직후: 오늘 판을 서버와 맞추고 연습 판을 서버 것으로. */
+async function onLogin() {
+  if (!api) return;
+  try {
+    const local = plays.daily.game.rows.map((row) => row.jamo);
+    const plan = planDailySync(local, await api.dailyMine(today));
+    if (plan.kind === 'adopt') {
+      const play = newPlay(todayAnswer);
+      for (const g of plan.guesses) apply(play, g);
+      plays.daily = play;
+      saveDaily(store, today, plan.guesses);
+      startSentDay = today;
+    } else if (plan.kind === 'upload') {
+      await api.dailyUpload(today, plan.guesses);
+      startSentDay = today;
+    }
+  } catch {
+    // 맞추지 못해도 게임은 계속
+  }
+  render();
+  await loadServerPractice(false);
+}
+
+void getApi().then((a) => {
+  api = a;
+  api?.onAuth((id) => {
+    const was = userId;
+    userId = id;
+    if (id && id !== was) void onLogin();
+  });
+});
+window.addEventListener('online', () => void outbox.flush());
 
 for (const b of document.querySelectorAll<HTMLButtonElement>('.mode')) {
   b.addEventListener('click', () => {
@@ -292,6 +376,7 @@ window.addEventListener('keydown', (e) => {
 
 for (const ev of ['visibilitychange', 'pageshow', 'focus']) {
   (ev === 'visibilitychange' ? document : window).addEventListener(ev, () => {
+    if (document.visibilityState === 'visible') void outbox.flush();
     if (!busy && document.visibilityState === 'visible' && refreshDay()) render();
   });
 }

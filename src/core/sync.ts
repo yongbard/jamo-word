@@ -32,3 +32,13 @@ export function createOutbox(send: (item: OutItem) => Promise<void>) {
     size: () => queue.length,
   };
 }
+
+/** 로그인했을 때 오늘의 단어 판을 서버와 맞춘다. 서버에 줄이 있으면 서버 것으로, 없으면 로컬 줄을 올린다. */
+export function planDailySync(
+  local: string[][],
+  server: string[] | null,
+): { kind: 'none' } | { kind: 'upload'; guesses: string[] } | { kind: 'adopt'; guesses: string[][] } {
+  if (server && server.length) return { kind: 'adopt', guesses: server.map((g) => [...g]) };
+  if (local.length) return { kind: 'upload', guesses: local.map((g) => g.join('')) };
+  return { kind: 'none' };
+}
