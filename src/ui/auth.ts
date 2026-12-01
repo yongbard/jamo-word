@@ -149,6 +149,9 @@ export function mountAuth(api: Api, host: HTMLElement, onChange: (userId: string
     tabIn.onclick = () => setTab('in');
     tabUp.onclick = () => setTab('up');
     guest.onclick = () => d.close();
+    // 보내는 중에는 탭·닫기를 막는다(가입 도중 닫히면 만든 계정과 화면이 어긋난다)
+    const lock = (on: boolean) => { ok.disabled = tabIn.disabled = tabUp.disabled = guest.disabled = on; };
+    d.addEventListener('cancel', (e) => { if (ok.disabled) e.preventDefault(); });
     d.addEventListener('close', () => {
       d.remove();
       if (joining) { joining = false; void api.signOut(); } // 닉네임을 못 정한 채 닫으면 만든 계정에서 나온다
@@ -158,7 +161,7 @@ export function mountAuth(api: Api, host: HTMLElement, onChange: (userId: string
       e.preventDefault();
       const uid = normalizeId(id.value);
       if (!uid) { msg.textContent = MSG.id; return; }
-      ok.disabled = true;
+      lock(true);
       try {
         if (tab === 'in') {
           if ((await api.signIn(uid, pw.value)) === 'wrong') msg.textContent = MSG.wrong;
@@ -186,7 +189,7 @@ export function mountAuth(api: Api, host: HTMLElement, onChange: (userId: string
         if (!made) joining = false;
         msg.textContent = MSG.network;
       } finally {
-        ok.disabled = false;
+        lock(false);
       }
     };
     d.showModal();
