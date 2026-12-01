@@ -4,3 +4,4 @@ data/raw
 .superpowers
 conversations/raw/
 .vite/
+.env.local

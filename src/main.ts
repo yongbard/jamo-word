@@ -10,6 +10,7 @@ import { keyAction, keyLabel, TOUCH_ROWS } from './core/keymap';
 import { createOutbox, planDailySync, type OutItem } from './core/sync';
 import { getApi, type Api } from './net/api';
 import { mountAuth } from './ui/auth';
+import { openRanking, type RankTab } from './ui/ranking';
 
 type Mode = 'daily' | 'practice';
 interface Play { answer: Answer; game: GameState; input: string[]; keyColors: Record<string, Color>; serverId?: number }
@@ -285,6 +286,7 @@ function renderResult() {
   $('result-jamo').textContent = [...answer.jamo].join(' ');
   $('result-meaning').textContent = answer.meaning;
   $('result-btn').textContent = mode === 'practice' ? '새 문제' : '연습하러 가기';
+  $('result-rank').hidden = !api;
 }
 
 // ---------- 시작 ----------
@@ -340,13 +342,27 @@ async function onLogin() {
   await loadServerPractice(false);
 }
 
-let nickname: string | null = null;
+/** 순위 종이. 보낼 줄을 먼저 보내야 서버가 "오늘을 끝냈다"고 안다. */
+async function showRanking(tab?: RankTab) {
+  await outbox.flush();
+  openRanking(api, {
+    today,
+    userId,
+    finishedToday: plays.daily.game.status !== 'playing',
+    answerJamo: [...todayAnswer.jamo],
+    tab: tab ?? (mode === 'practice' ? 'streak' : 'today'),
+    onJoin: () => $('auth').querySelector<HTMLButtonElement>('.auth-btn')?.click(),
+  });
+}
+$('rank-open').addEventListener('click', () => void showRanking());
+$('result-rank').addEventListener('click', () => void showRanking());
 
 void getApi().then((a) => {
   api = a;
   if (!api) return;
   $('rank-open').hidden = false;
-  mountAuth(api, $('auth'), (_id, nick) => (nickname = nick));
+  if (!resultEl.hidden) render();
+  mountAuth(api, $('auth'), () => {});
   api.onAuth((id) => {
     const was = userId;
     userId = id;
