@@ -37,6 +37,7 @@ export function makeFakeApi(): Api {
   const addPractice = (userId: string, status: PracticeRow['status'], min: number) =>
     practice.push({ id: practice.length + 1, userId, nickname: nicks.get(userId)!, status, answerIdx: 0, guesses: [],
       startedAt: at(min * 60), finishedAt: status === 'playing' ? null : at(min * 60 + 30) });
+  (window as unknown as { __fakePractice: typeof practice }).__fakePractice = practice;
   for (const [s, m] of [['won', 1], ['won', 2], ['won', 3], ['lost', 4], ['won', 5]] as const) addPractice('u-minji', s, m);
   addPractice('u-cheolsu', 'won', 6);
   addPractice('u-cheolsu', 'won', 7);
@@ -48,6 +49,14 @@ export function makeFakeApi(): Api {
   const mine = (day: number) => games.find((g) => g.userId === me && g.day === day);
   const finished = (day: number) => mine(day)?.finished ?? false;
   const need = () => { if (!me) throw new ApiError('not_logged_in'); return me; };
+  // 실제 서버처럼: 닉네임이 없으면 게임 함수는 no_profile, window.__fakeNet = 'down' 이면 네트워크 오류
+  const w = window as unknown as { __fakeNet?: string; __fakePractice?: unknown };
+  const play = () => {
+    if (w.__fakeNet === 'down') throw new ApiError('network');
+    const id = need();
+    if (!nicks.has(id)) throw new ApiError('no_profile');
+    return id;
+  };
   const tick = () => new Promise((r) => setTimeout(r, 120));
 
   return {
@@ -68,9 +77,9 @@ export function makeFakeApi(): Api {
       nicks.set(need(), s); return 'ok';
     },
     async deleteAccount() { log('deleteAccount'); nicks.delete(need()); me = null; emit(null); },
-    async dailyStart(day) { log('dailyStart', day); const id = need(); if (!mine(day)) games.push({ userId: id, day, guesses: [], solved: false, finished: false, untimed: false, startedAt: new Date().toISOString(), finishedAt: null }); },
+    async dailyStart(day) { log('dailyStart', day); const id = play(); if (!mine(day)) games.push({ userId: id, day, guesses: [], solved: false, finished: false, untimed: false, startedAt: new Date().toISOString(), finishedAt: null }); },
     async dailyGuess(day, guess) {
-      log('dailyGuess', day, guess); const id = need();
+      log('dailyGuess', day, guess); const id = play();
       let g = mine(day);
       if (!g) { g = { userId: id, day, guesses: [], solved: false, finished: false, untimed: false, startedAt: new Date().toISOString(), finishedAt: null }; games.push(g); }
       if (g.finished) throw new ApiError('game_over');
@@ -78,16 +87,17 @@ export function makeFakeApi(): Api {
       g.finished = g.solved || g.guesses.length >= 6; if (g.finished) g.finishedAt = new Date().toISOString();
     },
     async dailyUpload(day, guesses) {
-      log('dailyUpload', day, guesses); const id = need();
+      log('dailyUpload', day, guesses); const id = play();
       const solved = guesses.includes(pickForDay(day, answers).jamo);
       games.push({ userId: id, day, guesses, solved, finished: solved || guesses.length >= 6, untimed: true, startedAt: null, finishedAt: new Date().toISOString() });
     },
     async dailyMine(day) { return mine(day)?.guesses ?? null; },
     async practiceNew() {
-      log('practiceNew'); const id = need();
+      log('practiceNew'); const id = play();
       for (const p of practice) if (p.userId === id && p.status === 'playing') p.status = 'lost';
       const answerIdx = Math.floor(Math.random() * answers.length);
       practice.push({ id: practice.length + 1, userId: id, nickname: nicks.get(id) ?? '', status: 'playing', answerIdx, guesses: [], startedAt: new Date().toISOString(), finishedAt: null });
+      log('practiceNew→', answerIdx);
       return { id: practice.length, answerIdx };
     },
     async practiceCurrent() {
@@ -96,8 +106,9 @@ export function makeFakeApi(): Api {
     },
     async practiceGuess(id, guess) {
       log('practiceGuess', id, guess);
-      const p = practice.find((x) => x.id === id && x.userId === need());
+      const p = practice.find((x) => x.id === id && x.userId === play());
       if (!p) throw new ApiError('no_game');
+      if (p.status !== 'playing') throw new ApiError('game_over');
       p.guesses.push(guess);
       if (guess === answers[p.answerIdx].jamo) p.status = 'won'; else if (p.guesses.length >= 6) p.status = 'lost';
       if (p.status !== 'playing') p.finishedAt = new Date().toISOString();

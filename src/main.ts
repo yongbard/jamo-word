@@ -7,7 +7,7 @@ import { newGame, submitGuess, MAX_ROWS, WORD_LEN, type GameState } from './core
 import { dayNumber, pickForDay } from './core/daily';
 import { getStore, loadDaily, saveDaily } from './core/storage';
 import { keyAction, keyLabel, TOUCH_ROWS } from './core/keymap';
-import { createOutbox, planDailySync, type OutItem } from './core/sync';
+import { createOutbox, planDailySync, authTransition, shouldSendStart, type OutItem } from './core/sync';
 import { getApi, type Api } from './net/api';
 import { mountAuth } from './ui/auth';
 import { openRanking, type RankTab } from './ui/ranking';
@@ -41,6 +41,9 @@ const outbox = createOutbox(async (item: OutItem) => {
   if (item.kind === 'start') await api.dailyStart(item.day);
   else if (item.kind === 'daily') await api.dailyGuess(item.day, item.guess);
   else await api.practiceGuess(item.id, item.guess);
+}, (item, code) => {
+  // 다른 기기에서 이미 끝낸 판이면 서버 판을 받아 온다
+  if (item.kind === 'daily' && code === 'game_over') setTimeout(() => void syncDaily(), 0);
 });
 const send = (item: OutItem) => {
   if (!userId) return;
@@ -79,6 +82,7 @@ function refreshDay(): boolean {
   today = day;
   todayAnswer = pickForDay(today, answers);
   plays.daily = startDaily();
+  void syncDaily(); // 다른 기기에서 오늘 판을 이미 했으면 받아 온다
   return true;
 }
 
@@ -95,7 +99,7 @@ function startPractice(): Play {
 function typeJamo(jamo: string[]) {
   const play = plays[mode];
   if (busy || play.game.status !== 'playing' || (mode === 'practice' && practiceLoading)) return;
-  if (mode === 'daily' && play.game.rows.length === 0 && play.input.length === 0 && startSentDay !== today) {
+  if (mode === 'daily' && shouldSendStart({ loggedIn: !!userId, rows: play.game.rows.length, inputLen: play.input.length, startSentDay, today })) {
     startSentDay = today;
     send({ kind: 'start', day: today }); // 시간은 첫 낱자를 누른 때부터
   }
@@ -305,6 +309,12 @@ async function loadServerPractice(fresh: boolean) {
   if (!api) return;
   practiceLoading = true;
   try {
+    // 남은 줄(이긴 줄일 수 있음)을 먼저 보낸다. 못 보냈으면 새 문제를 받지 않는다(받으면 그 판이 진 것이 됨).
+    await outbox.flush();
+    if (outbox.size()) {
+      toast('연결을 확인해 주세요. 보내지 못한 줄이 있어요');
+      return;
+    }
     const cur = fresh ? null : await api.practiceCurrent();
     const next = cur ?? { ...(await api.practiceNew()), guesses: [] as string[] };
     const play = newPlay(answers[next.answerIdx]);
@@ -319,27 +329,51 @@ async function loadServerPractice(fresh: boolean) {
   }
 }
 
-/** 로그인한 직후: 오늘 판을 서버와 맞추고 연습 판을 서버 것으로. */
-async function onLogin() {
-  if (!api) return;
+/** 오늘 판을 서버와 맞춘다(로그인 직후, 화면이 다시 보일 때, 날이 바뀔 때, 다른 기기에서 끝낸 판일 때). */
+async function syncDaily() {
+  if (!api || !userId || busy || outbox.size()) return;
+  const day = today;
   try {
-    const local = plays.daily.game.rows.map((row) => row.jamo);
-    const plan = planDailySync(local, await api.dailyMine(today));
+    const plan = planDailySync(plays.daily.game.rows.map((row) => row.jamo), await api.dailyMine(day));
+    if (day !== today || !userId) return;
     if (plan.kind === 'adopt') {
       const play = newPlay(todayAnswer);
       for (const g of plan.guesses) apply(play, g);
       plays.daily = play;
       saveDaily(store, today, plan.guesses);
-      startSentDay = today;
     } else if (plan.kind === 'upload') {
-      await api.dailyUpload(today, plan.guesses);
-      startSentDay = today;
+      await api.dailyUpload(day, plan.guesses);
+    } else if (plan.kind === 'resend') {
+      for (const guess of plan.guesses) send({ kind: 'daily', day, guess });
     }
+    if (plan.kind !== 'none' || plays.daily.game.rows.length) startSentDay = day;
+    if (plan.kind === 'adopt' && mode === 'daily') render();
   } catch {
     // 맞추지 못해도 게임은 계속
   }
+}
+
+/** 로그인한 직후: 오늘 판을 서버와 맞추고 연습 판을 서버 것으로. */
+async function onLogin() {
+  await syncDaily();
   render();
   await loadServerPractice(false);
+}
+
+/** auth 화면이 알려 주는 로그인 상태. 닉네임까지 정해져야 로그인으로 본다. */
+function onAuthChange(id: string | null, nick: string | null) {
+  const t = authTransition(userId, id, nick);
+  userId = t.userId;
+  if (t.action === 'logout' || t.action === 'switch') {
+    // 이 기기의 오늘 판·연습 판·보낼 줄은 이전 계정 것(서버에 있음). 다음 계정으로 가지 않게 비운다.
+    outbox.clear();
+    plays.daily = newPlay(todayAnswer);
+    saveDaily(store, today, []);
+    startSentDay = -Infinity;
+    plays.practice = startPractice();
+    render();
+  }
+  if (t.action === 'login' || t.action === 'switch') void onLogin();
 }
 
 /** 순위 종이. 보낼 줄을 먼저 보내야 서버가 "오늘을 끝냈다"고 안다. */
@@ -362,20 +396,7 @@ void getApi().then((a) => {
   if (!api) return;
   $('rank-open').hidden = false;
   if (!resultEl.hidden) render();
-  mountAuth(api, $('auth'), () => {});
-  api.onAuth((id) => {
-    const was = userId;
-    userId = id;
-    if (id && id !== was) void onLogin();
-    if (was && !id) {
-      // 로그아웃: 이 기기의 오늘 판·연습 판은 그 계정 것(서버에 있음)이라 비운다. 다음 사람에게 올라가지 않게.
-      plays.daily = newPlay(todayAnswer);
-      saveDaily(store, today, []);
-      startSentDay = -Infinity;
-      plays.practice = startPractice();
-      render();
-    }
-  });
+  mountAuth(api, $('auth'), onAuthChange);
 });
 window.addEventListener('online', () => void outbox.flush());
 
@@ -407,7 +428,7 @@ window.addEventListener('keydown', (e) => {
 
 for (const ev of ['visibilitychange', 'pageshow', 'focus']) {
   (ev === 'visibilitychange' ? document : window).addEventListener(ev, () => {
-    if (document.visibilityState === 'visible') void outbox.flush();
+    if (document.visibilityState === 'visible') void outbox.flush().then(() => syncDaily());
     if (!busy && document.visibilityState === 'visible' && refreshDay()) render();
   });
 }
