@@ -9,6 +9,7 @@ import { getStore, loadDaily, saveDaily } from './core/storage';
 import { keyAction, keyLabel, TOUCH_ROWS } from './core/keymap';
 import { createOutbox, planDailySync, type OutItem } from './core/sync';
 import { getApi, type Api } from './net/api';
+import { mountAuth } from './ui/auth';
 
 type Mode = 'daily' | 'practice';
 interface Play { answer: Answer; game: GameState; input: string[]; keyColors: Record<string, Color>; serverId?: number }
@@ -339,12 +340,25 @@ async function onLogin() {
   await loadServerPractice(false);
 }
 
+let nickname: string | null = null;
+
 void getApi().then((a) => {
   api = a;
-  api?.onAuth((id) => {
+  if (!api) return;
+  $('rank-open').hidden = false;
+  mountAuth(api, $('auth'), (_id, nick) => (nickname = nick));
+  api.onAuth((id) => {
     const was = userId;
     userId = id;
     if (id && id !== was) void onLogin();
+    if (was && !id) {
+      // 로그아웃: 이 기기의 오늘 판·연습 판은 그 계정 것(서버에 있음)이라 비운다. 다음 사람에게 올라가지 않게.
+      plays.daily = newPlay(todayAnswer);
+      saveDaily(store, today, []);
+      startSentDay = -Infinity;
+      plays.practice = startPractice();
+      render();
+    }
   });
 });
 window.addEventListener('online', () => void outbox.flush());
@@ -365,7 +379,8 @@ help.addEventListener('click', (e) => {
 });
 
 window.addEventListener('keydown', (e) => {
-  if (help.open) return;
+  // 창이 열려 있거나 글 상자에 쓰는 중이면 게임 입력으로 받지 않는다
+  if (document.querySelector('dialog[open]') || (e.target as HTMLElement).closest?.('input, textarea')) return;
   const a = keyAction(e);
   if (!a) return;
   e.preventDefault();

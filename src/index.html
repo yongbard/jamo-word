@@ -16,12 +16,18 @@
 <body>
   <div class="app">
     <header class="top">
-      <h1 class="title"><span class="seal" aria-hidden="true">낱</span>다섯 낱자</h1>
+      <div class="top-row">
+        <h1 class="title"><span class="seal" aria-hidden="true">낱</span>다섯 낱자</h1>
+        <div class="tools">
+          <button type="button" class="tool-btn" id="rank-open" hidden>순위</button>
+          <button type="button" class="help-btn" id="help-open" aria-label="놀이 방법">?</button>
+          <div class="auth" id="auth"></div>
+        </div>
+      </div>
       <nav class="modes" aria-label="모드">
         <button type="button" class="mode" data-mode="daily" id="mode-daily">오늘</button>
         <button type="button" class="mode" data-mode="practice">연습</button>
       </nav>
-      <button type="button" class="help-btn" id="help-open" aria-label="놀이 방법">?</button>
     </header>
 
     <main class="stage">

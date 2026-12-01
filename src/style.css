@@ -70,12 +70,11 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 /* ---------- 머리 ---------- */
 
 .top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 10px;
   border-bottom: 1px solid var(--rule-soft);
 }
+
+.top-row { display: flex; align-items: center; gap: 10px; }
+.tools { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 
 .title {
   display: flex;
@@ -104,7 +103,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   box-shadow: inset 0 0 0 2px rgba(255, 246, 238, 0.35);
 }
 
-.modes { display: flex; gap: 2px; margin-left: auto; }
+.modes { display: flex; gap: 2px; margin-top: 4px; margin-bottom: -1px; }
 
 .mode {
   background: none;
@@ -120,6 +119,43 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   font-weight: 600;
   border-bottom-color: var(--rule);
 }
+
+.tool-btn {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--key-edge);
+  background: var(--key);
+  border-radius: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tool-btn[hidden] { display: none; }
+.auth { position: relative; }
+.auth-btn { max-width: 96px; overflow: hidden; text-overflow: ellipsis; }
+.auth-btn.in { background: none; border-color: transparent; border-bottom: 2px solid var(--rule); border-radius: 0; padding: 0 2px; }
+
+.auth-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  min-width: 148px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: 3px 3px 0 var(--rule-soft);
+  display: grid;
+}
+.auth-menu[hidden] { display: none; }
+.auth-menu button {
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 11px 14px;
+  font-size: 14px;
+}
+.auth-menu button + button { border-top: 1px solid var(--rule-soft); }
+.auth-menu button:last-child { color: var(--seal); }
 
 .help-btn {
   width: 30px;
@@ -361,7 +397,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 
 /* ---------- 도움말 ---------- */
 
-.help {
+.help, .sheet {
   width: min(360px, calc(100vw - 32px));
   padding: 0;
   border: 2px solid var(--rule);
@@ -372,6 +408,49 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   color: var(--ink);
 }
 .help-body { padding: 22px 22px 18px; }
+.sheet-body { padding: 22px 22px 18px; }
+.sheet h2 { margin: 0 0 8px; font-family: var(--font-ink); font-weight: 900; font-size: 20px; }
+.sheet p { margin: 6px 0 12px; font-size: 14px; line-height: 1.55; }
+.sheet .sheet-note { color: var(--ink-soft); font-size: 13px; }
+.sheet .sheet-msg { min-height: 1.5em; color: var(--ink-soft); font-size: 13px; margin: 8px 0 14px; }
+.sheet-tabs { margin: 4px 0 12px; border-bottom: 1px solid var(--rule-soft); }
+.sheet-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sheet-actions .ink-btn { min-width: 96px; }
+.line-input {
+  width: 100%;
+  padding: 8px 2px;
+  border: 0;
+  border-bottom: 2px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ink);
+  font-weight: 600;
+  font-size: 20px;
+  outline: none;
+}
+.line-input:focus { border-bottom-color: var(--ink); }
+.plain-btn {
+  height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--key-edge);
+  border-radius: 3px;
+  background: var(--key);
+  font-weight: 600;
+  font-size: 15px;
+}
+.code-big {
+  margin: 14px 0 !important;
+  padding: 12px 0;
+  text-align: center;
+  font-family: var(--font-ink);
+  font-weight: 900;
+  font-size: 26px !important;
+  letter-spacing: 0.08em;
+  border-top: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--rule-soft);
+  user-select: all;
+}
+.help::backdrop, .sheet::backdrop { background: rgba(20, 18, 15, 0.45); }
 .help::backdrop { background: rgba(20, 18, 15, 0.45); }
 .help h2 { margin: 0 0 8px; font-family: var(--font-ink); font-weight: 900; font-size: 20px; }
 .help p { margin: 6px 0 12px; font-size: 14px; line-height: 1.55; }

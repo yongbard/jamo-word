@@ -42,7 +42,8 @@ export function makeFakeApi(): Api {
   addPractice('u-cheolsu', 'won', 7);
 
   let me: string | null = null;
-  let listener: (id: string | null) => void = () => {};
+  const listeners: ((id: string | null) => void)[] = [];
+  const emit = (id: string | null) => listeners.forEach((l) => l(id));
   let nextComment = 3;
   const mine = (day: number) => games.find((g) => g.userId === me && g.day === day);
   const finished = (day: number) => mine(day)?.finished ?? false;
@@ -50,14 +51,14 @@ export function makeFakeApi(): Api {
   const tick = () => new Promise((r) => setTimeout(r, 120));
 
   return {
-    onAuth(cb) { listener = cb; cb(me); },
-    async signUp(code) { log('signUp', code); await tick(); me = `u-${code}`; listener(me); },
+    onAuth(cb) { listeners.push(cb); cb(me); },
+    async signUp(code) { log('signUp', code); await tick(); me = `u-${code}`; emit(me); },
     async signInWithCode(code) {
       log('signInWithCode', code); await tick();
       if (code.replace(/-/g, '') !== TEST_CODE) return false;
-      me = 'u-test'; listener(me); return true;
+      me = 'u-test'; emit(me); return true;
     },
-    async signOut() { me = null; listener(null); },
+    async signOut() { me = null; emit(null); },
     async myNickname() { return me ? nicks.get(me) ?? null : null; },
     async setNickname(n) {
       log('setNickname', n); await tick();
@@ -66,7 +67,7 @@ export function makeFakeApi(): Api {
       if ([...nicks].some(([id, v]) => v === s && id !== me)) return 'taken';
       nicks.set(need(), s); return 'ok';
     },
-    async deleteAccount() { log('deleteAccount'); nicks.delete(need()); me = null; listener(null); },
+    async deleteAccount() { log('deleteAccount'); nicks.delete(need()); me = null; emit(null); },
     async dailyStart(day) { log('dailyStart', day); const id = need(); if (!mine(day)) games.push({ userId: id, day, guesses: [], solved: false, finished: false, untimed: false, startedAt: new Date().toISOString(), finishedAt: null }); },
     async dailyGuess(day, guess) {
       log('dailyGuess', day, guess); const id = need();
