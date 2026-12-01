@@ -15,6 +15,7 @@
 - 설계: docs/2026-11-30-jamo-word-design.md
 - 구현 계획: docs/2026-11-30-jamo-word-plan.md (작업 6개)
 - 2026-12-01 참여(닉네임 + 로그인 코드)·순위(오늘·이번 주·연습 연승)·댓글: 설계 docs/2026-12-01-ranking-design.md, 계획 docs/2026-12-01-ranking-plan.md. main 합침, 배포됨(2026-12-01).
+- 2026-12-01 로그인을 아이디·비밀번호로 바꿈(로그인 코드 없앰). 처음 열면 로그인 창, 비회원으로 계속 가능. 설계 docs/2026-12-01-id-login-design.md, 계획 docs/2026-12-01-id-login-plan.md. 브랜치 id-login, 아직 합치지 않음.
 
 ## 데이터
 
@@ -40,6 +41,7 @@ jamo_word_261130/
 ├── .env.local                    Supabase 주소·공개 키 (git 제외)
 ├── docs/                         설계·계획
 ├── conversations/                대화 기록 (raw/ 는 git 제외)
+├── archive/src/core/logincode.ts 예전 로그인 코드(안 씀)
 └── src/
     ├── index.html, main.ts, style.css   화면(원고지 판, 낱자 키보드, 놀이 방법 창)
     ├── core/jamo.ts       음절 → 낱자 33개(키보드에 있는 글자는 한 칸, 없는 겹모음·겹받침은 쪼갬)
@@ -50,16 +52,16 @@ jamo_word_261130/
     ├── core/keymap.ts     컴퓨터 키보드(두벌식, Shift 쌍자음), 화면 키보드 배열(휴대폰 두벌식)
     ├── core/rank.ts       오늘 순위·연습 연승 정렬
     ├── core/sync.ts       보낼 줄 대기열, 로그인 때 오늘 판 맞추기
-    ├── core/logincode.ts  로그인 코드 만들기·읽기·가짜 이메일
+    ├── core/loginid.ts    아이디 검사(영문·숫자 4~16자) → 가짜 이메일, 비밀번호 검사(6자 이상)
     ├── net/api.ts         Supabase 부르기(환경 변수 없으면 손님 모드)
     ├── net/fake-api.ts    개발용 가짜 서버(주소에 ?fake=1, 배포에는 안 들어감)
     ├── server/            마이그레이션 SQL 시험(PGlite)
-    ├── ui/auth.ts         참여·코드 로그인·닉네임 메뉴
+    ├── ui/auth.ts         로그인 창(로그인·회원가입·비회원으로 계속), 닉네임·비밀번호 바꾸기·로그아웃·탈퇴 메뉴
     ├── ui/ranking.ts      순위 종이·판·댓글
     ├── data/answers.json, guesses.json   단어 목록(npm run words 로 만듦)
     └── tools/words.ts, build-words.ts, seed-sql.ts    사전 → 단어 목록 → SQL
 ```
-시험은 각 모듈 옆 {이름}.test.ts (68개, 서버 SQL 시험 포함).
+시험은 각 모듈 옆 {이름}.test.ts (75개, 서버 SQL 시험 포함).
 
 ## 실행
 
@@ -77,7 +79,7 @@ npx supabase db push   마이그레이션을 Supabase 에 적용 (처음 한 번
 ```
 
 - 서버 쓰기: .env.local 에 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY. 없으면 손님 모드(순위·참여 버튼 숨김).
-- 화면 확인용 가짜 서버: npm run dev 뒤 주소 끝에 ?fake=1 (로그인 코드 2345-6789-ABCD 가 '시험' 계정).
+- 화면 확인용 가짜 서버: npm run dev 뒤 주소 끝에 ?fake=1 (아이디 test, 비밀번호 test1234 가 '시험' 계정, 아이디 minji 는 이미 있는 아이디).
 - 단어 목록을 바꾸면 seed-sql 로 새 마이그레이션 파일을 만든다(옛 파일은 고치지 않음). 오늘의 단어 순서는 배포 뒤 바꾸지 않는다.
 
 ## 경로

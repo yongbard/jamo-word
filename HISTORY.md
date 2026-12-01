@@ -55,3 +55,10 @@
 - 레포 변수 VITE_SUPABASE_URL·VITE_SUPABASE_ANON_KEY 설정, feat/ranking → main 합침(시험 72개), push(사용자 승인, 6f7e291).
 - push 로 시작된 run 46555834066 은 배포 단계에서 GitHub 결과물 조회 오류(다시 돌리자 결과물 중복)로 실패. 같은 커밋으로 새로 돌린 run 46556112155 성공.
 - 배포 사이트에서 참여 → 오늘 단어 → 순위·댓글 → 로그아웃 → 코드 로그인(판 되살아남) → 탈퇴 확인. 시험 계정은 모두 지움.
+
+## 2026-12-01 아이디·비밀번호 로그인 (브랜치 id-login)
+
+- 요청: 아이디·비밀번호로 회원가입·로그인, 처음 열면 로그인 창, 비회원으로 계속.
+- 한 일: 아이디로 가짜 이메일(아이디@jamo-word.invalid)을 만들어 Supabase 이메일·비밀번호 계정으로 씀. 서버 SQL·설정은 그대로. 아이디는 순위에 안 보이고 닉네임이 따로 보임(사용자 선택).
+- 바뀐 파일: src/core/loginid.ts(새), src/net/api.ts(signUp·signIn·changePassword), src/net/fake-api.ts, src/ui/auth.ts, src/ui/ranking.ts, src/style.css. 로그인 코드는 archive/src/core/logincode.ts 로 옮김.
+- 시험: 75개 통과. 가짜 서버 화면 확인 25개 통과(375px, 밝음·어두움). 실제 서버 확인 16개 통과(중복 아이디 user_already_exists, 틀린 비밀번호 invalid_credentials, 5자 비밀번호 거절 weak_password, 비밀번호 바꾸기). 시험 계정은 지움.
