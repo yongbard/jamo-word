@@ -73,3 +73,4 @@
 - 바뀐 파일: src/core/storage.ts(+test), src/core/version.ts(+test, 새), src/core/daily.test.ts, src/main.ts, src/vite-env.d.ts, vite.config.ts.
 - 확인: 시험 81개, 타입 검사, 빌드. vite preview + headless Chrome: 같은 버전 그대로, 새 버전 한 번 새로고침 후 멈춤, 다른 정답 저장 판 버림, 같은 정답 저장 판 유지, 예전 형식 버림.
 - 사용자 결정: 계정까지 모두 삭제(배포 뒤 SQL Editor 에서 사용자가 실행).
+- 배포(사용자 승인): main 합침(시험 81개), push 8f7b458, run 46592288830 성공. 배포 사이트 version.json 의 id 8f7b4581e589 와 화면 스크립트의 빌드 번호·저장 키 jamo-word:daily:v2 확인.
