@@ -14,7 +14,7 @@
 
 - 설계: docs/2026-11-30-jamo-word-design.md
 - 구현 계획: docs/2026-11-30-jamo-word-plan.md (작업 6개)
-- 2026-12-01 참여(닉네임 + 로그인 코드)·순위(오늘·이번 주·연습 연승)·댓글: 설계 docs/2026-12-01-ranking-design.md, 계획 docs/2026-12-01-ranking-plan.md. 브랜치 feat/ranking, 코드는 됨, Supabase 프로젝트 연결·배포 전.
+- 2026-12-01 참여(닉네임 + 로그인 코드)·순위(오늘·이번 주·연습 연승)·댓글: 설계 docs/2026-12-01-ranking-design.md, 계획 docs/2026-12-01-ranking-plan.md. 브랜치 feat/ranking, 실제 Supabase 연결·확인 끝, 배포 전.
 
 ## 데이터
 
@@ -83,5 +83,5 @@ npx supabase db push   마이그레이션을 Supabase 에 적용 (처음 한 번
 ## 경로
 
 - 로컬: C:\Users\USER\Desktop\yongbeom\jamo_word_261130
-- 서버: Supabase 프로젝트 jamo-word (Northeast Asia (Seoul)), 배포 빌드는 GitHub 레포 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 사용
+- 서버: Supabase 프로젝트 jamo-word (Northeast Asia (Seoul), https://cbydwawdmoboopstzijv.supabase.co). 마이그레이션은 SQL Editor 에 붙여 넣어 적용함(ranking → words → grants 순), 배포 빌드는 GitHub 레포 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 사용
 - 배포: https://yongbard.github.io/jamo-word/ (공개 레포 https://github.com/yongbard/jamo-word). main push 시 Actions 가 시험·빌드 후 자동 배포.

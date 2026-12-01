@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   root: 'src',
+  envDir: '..', // .env.local 은 프로젝트 맨 위에 둔다
   base: '/jamo-word/',
   build: {
     outDir: '../dist',

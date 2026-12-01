@@ -98,7 +98,7 @@ export function createApi(client: SupabaseClient | null): Api | null {
     },
     async deleteAccount() {
       await rpc('delete_account');
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' }); // 계정이 이미 지워져 서버 로그아웃은 403 이라 이 기기에서만
     },
     async dailyStart(day) {
       await rpc('daily_start', { p_day: day });
