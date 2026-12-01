@@ -14,6 +14,7 @@
 
 - 설계: docs/2026-11-30-jamo-word-design.md
 - 구현 계획: docs/2026-11-30-jamo-word-plan.md (작업 6개)
+- 2026-12-01 참여(닉네임 + 로그인 코드)·순위(오늘·이번 주·연습 연승)·댓글: 설계 docs/2026-12-01-ranking-design.md, 계획 docs/2026-12-01-ranking-plan.md. 브랜치 feat/ranking, 코드는 됨, Supabase 프로젝트 연결·배포 전.
 
 ## 데이터
 
@@ -35,6 +36,8 @@ jamo_word_261130/
 ├── package.json, tsconfig.json, vite.config.ts   (base /jamo-word/)
 ├── .github/workflows/pages.yml   main push → 시험·빌드 → GitHub Pages
 ├── data/raw/                     사전 parquet (git 제외)
+├── supabase/migrations/          서버 표·함수·권한(20261201000000_ranking.sql), 단어 목록(…_words.sql, 만든 파일)
+├── .env.local                    Supabase 주소·공개 키 (git 제외)
 ├── docs/                         설계·계획
 ├── conversations/                대화 기록 (raw/ 는 git 제외)
 └── src/
@@ -45,10 +48,18 @@ jamo_word_261130/
     ├── core/daily.ts      오늘 번호(KST, 2026-12-01 = 1번)
     ├── core/storage.ts    오늘 판 저장(localStorage)
     ├── core/keymap.ts     컴퓨터 키보드(두벌식, Shift 쌍자음), 화면 키보드 배열(휴대폰 두벌식)
+    ├── core/rank.ts       오늘 순위·연습 연승 정렬
+    ├── core/sync.ts       보낼 줄 대기열, 로그인 때 오늘 판 맞추기
+    ├── core/logincode.ts  로그인 코드 만들기·읽기·가짜 이메일
+    ├── net/api.ts         Supabase 부르기(환경 변수 없으면 손님 모드)
+    ├── net/fake-api.ts    개발용 가짜 서버(주소에 ?fake=1, 배포에는 안 들어감)
+    ├── server/            마이그레이션 SQL 시험(PGlite)
+    ├── ui/auth.ts         참여·코드 로그인·닉네임 메뉴
+    ├── ui/ranking.ts      순위 종이·판·댓글
     ├── data/answers.json, guesses.json   단어 목록(npm run words 로 만듦)
-    └── tools/words.ts, build-words.ts    사전 → 단어 목록
+    └── tools/words.ts, build-words.ts, seed-sql.ts    사전 → 단어 목록 → SQL
 ```
-시험은 각 모듈 옆 {이름}.test.ts (30개).
+시험은 각 모듈 옆 {이름}.test.ts (68개, 서버 SQL 시험 포함).
 
 ## 실행
 
@@ -61,9 +72,16 @@ npm test            시험
 npm run typecheck   타입 검사
 npm run build       dist/ 로 빌드
 npm run words       사전 parquet → src/data/*.json (없으면 내려받음)
+npm run seed-sql    단어 목록 → supabase/migrations/20261201000100_words.sql
+npx supabase db push   마이그레이션을 Supabase 에 적용 (처음 한 번 npx supabase login, link 필요)
 ```
+
+- 서버 쓰기: .env.local 에 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY. 없으면 손님 모드(순위·참여 버튼 숨김).
+- 화면 확인용 가짜 서버: npm run dev 뒤 주소 끝에 ?fake=1 (로그인 코드 2345-6789-ABCD 가 '시험' 계정).
+- 단어 목록을 바꾸면 seed-sql 로 새 마이그레이션 파일을 만든다(옛 파일은 고치지 않음). 오늘의 단어 순서는 배포 뒤 바꾸지 않는다.
 
 ## 경로
 
 - 로컬: C:\Users\USER\Desktop\yongbeom\jamo_word_261130
+- 서버: Supabase 프로젝트 jamo-word (Northeast Asia (Seoul)), 배포 빌드는 GitHub 레포 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 사용
 - 배포: https://yongbard.github.io/jamo-word/ (공개 레포 https://github.com/yongbard/jamo-word). main push 시 Actions 가 시험·빌드 후 자동 배포.
