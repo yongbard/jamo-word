@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (- [ ]) syntax for tracking.
 
-**Goal:** 다섯 낱자에 카카오 로그인, 오늘의 단어 랭킹(오늘 + 주간), 연습 연승 랭킹, 판마다 댓글을 붙인다.
+**Goal:** 다섯 낱자에 닉네임 + 로그인 코드 참여, 오늘의 단어 랭킹(오늘 + 주간), 연습 연승 랭킹, 판마다 댓글을 붙인다.
 
 **Architecture:** 서버는 Supabase(Postgres + Auth). 게임 표는 Postgres 함수로만 바뀌고 읽기는 행 단위 권한(RLS)이 막는다. 브라우저는 supabase-js 로 함수를 부르고, 오늘 순위·연승 정렬은 순수 함수(src/core/rank.ts)로 계산한다. 주간 합계는 보는 사람에 따라 오늘 점수를 빼야 해서 서버 함수가 계산한다.
 
@@ -20,11 +20,12 @@
 - 연습 연승: 이번 주(KST 월 ~ 일)에 시작한 판을 시작 순으로, 연속으로 이긴 가장 긴 길이. 진 판에서 끊김. 새 문제를 받으면 끝나지 않은 판은 진 것. 동점은 먼저 이룬 사람.
 - 닉네임 2 ~ 10자(앞뒤 공백 뺀 길이), 겹치면 안 됨. 댓글 1 ~ 200자, 자기 것만 지움, 고치기 없음, 오늘의 단어에만.
 - 로그인 전 기록을 올린 판은 시간 없음(untimed) + 판에 "로그인 전" 표시, 점수는 그대로.
-- 문구: "로그인하면 순위에 올라가요", "로그인 전", "하는 중", "못 맞힘", "탈퇴". 탈퇴는 확인 한 번 뒤 닉네임·판·댓글(쓴 것, 내 판에 달린 것) 모두 지움.
-- 카카오 동의 항목은 닉네임만. Supabase Kakao 설정 "Allow users without an email" 켬. 서비스 키(service_role)는 어디에도 두지 않는다.
+- 문구: "참여하면 순위에 올라가요", "다른 기기에서 쓰려면 이 코드가 필요해요", "로그인 전", "하는 중", "못 맞힘", "탈퇴". 탈퇴는 확인 한 번 뒤 닉네임·판·댓글(쓴 것, 내 판에 달린 것) 모두 지움.
+- 외부 로그인 없음. 로그인 = Supabase 이메일·비밀번호 계정, 이메일 = 'u' + sha256(코드) 앞 32자 hex + '@jamo-word.invalid' (Supabase 가 거절하면 Task 4 에서 바꾸고 Ruling), 비밀번호 = 코드(대시 뺀 12자). Confirm email 끔. 서비스 키(service_role)는 어디에도 두지 않는다.
+- 로그인 코드: 글자 23456789ABCDEFGHJKMNPQRSTVWXYZ(0 1 I L O U 뺀 30자) 중 12자, crypto.getRandomValues, 4-4-4 대시로 보여 줌. 입력은 대소문자·공백·대시 무시, 목록에 없는 글자가 있으면 null.
 - 환경 변수 이름: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY. 로컬은 .env.local(git 제외), 배포는 GitHub 레포 변수.
 - 디자인은 원고지(주홍 줄, 먹 글씨, 라이트·다크). 둥근 카드·그라데이션 없음.
-- 계정 만들기·비밀번호·키 입력·CLI 로그인은 사용자가 한다(Claude 는 안내만). push 는 할 때마다 묻는다.
+- Supabase 계정 만들기·키 입력·CLI 로그인은 사용자가 한다(Claude 는 안내만). push 는 할 때마다 묻는다.
 - md 문서에 인라인 코드·링크 서식을 쓰지 않는다. 커밋 끝에 "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>".
 
 ## Review Focus
@@ -52,7 +53,8 @@ jamo_word_261130/
     ├── net/api.ts           Supabase 함수 부르기 (Task 5)
     ├── net/fake-api.ts      개발용 가짜 서버(?fake=1, 화면 확인용) (Task 5)
     ├── tools/seed-sql.ts    단어 목록 → SQL (Task 3)
-    ├── ui/auth.ts           로그인 버튼·닉네임 창·메뉴 (Task 7)
+    ├── core/logincode.ts    로그인 코드 만들기·읽기·가짜 이메일 (Task 5)
+    ├── ui/auth.ts           참여 버튼·닉네임·코드 창·메뉴 (Task 7)
     ├── ui/ranking.ts        순위 종이·판 펼치기·댓글 (Task 8)
     └── main.ts, index.html, style.css   연결 (Task 6·7·8)
 ```
@@ -235,24 +237,24 @@ test('정답은 순서 번호와 함께, 따옴표는 이스케이프', () => {
 
 ---
 
-### Task 4: 사용자 준비 (Supabase·카카오) — 사용자가 하고 Claude 가 안내
+### Task 4: 사용자 준비 (Supabase) — 사용자가 하고 Claude 가 안내
 
 **Files:**
 - Create: .env.local (git 제외 확인)
 - Modify: .gitignore (.env.local)
 
 - [ ] **Step 1: Supabase** — 사용자가 supabase.com 가입, 새 프로젝트(이름 jamo-word, 지역 Northeast Asia (Seoul), 데이터베이스 비밀번호는 사용자가 보관). Project URL 과 anon public key 를 .env.local 에 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 로 사용자가 넣는다.
-- [ ] **Step 2: 카카오** — 사용자가 developers.kakao.com 에서 앱 만들기 → 플랫폼 Web 사이트 도메인 https://yongbard.github.io, http://localhost:5191 → 카카오 로그인 켬 → Redirect URI https://{프로젝트}.supabase.co/auth/v1/callback → 동의 항목 닉네임(profile_nickname)만 → 보안에서 Client Secret 만들고 켬.
-- [ ] **Step 3: Supabase Auth** — Providers 의 Kakao 켬: Client ID = REST API 키, Secret = Client Secret, "Allow users without an email" 켬. URL Configuration: Site URL https://yongbard.github.io/jamo-word/, Redirect URLs 에 http://localhost:5191/jamo-word/ 추가.
+- [ ] **Step 2: Supabase Auth** — 사용자가 Authentication → Sign In / Providers 에서 Email 켬, "Confirm email" 끔. (외부 로그인 없음.)
+- [ ] **Step 3: 가짜 이메일 확인** — Claude 가 공개 키로 시험 계정 하나를 signUp(위 규칙의 이메일·12자 코드)해 받아지는지 본다. 거절되면 다른 형식(예: 도메인 jamo-word.yongbard.github.io)으로 다시 시험하고 Ruling. 시험 계정은 확인 뒤 delete_account 로 지운다(Task 2 마이그레이션 적용 뒤).
 - [ ] **Step 4: 마이그레이션 적용** — 사용자가 ! npx supabase login, ! npx supabase link --project-ref {프로젝트}(비밀번호 입력) 뒤 Claude 가 npx supabase db push. 안 되면 사용자가 SQL 편집기에 두 파일을 차례로 붙여 실행.
-- [ ] **Step 5: 확인** — Claude 가 공개 키로 REST 조회: answers 1,091줄, dict_words 6,222줄(supabase-js select count). 사용자가 npm run dev 에서 (Task 7 뒤) 카카오 로그인이 되는지 본다.
+- [ ] **Step 5: 확인** — Claude 가 공개 키로 REST 조회: answers 1,091줄, dict_words 6,222줄(supabase-js select count). (Task 7 뒤) 사용자가 npm run dev 에서 참여·코드 로그인이 되는지 본다.
 
 ---
 
 ### Task 5: 서버 연결
 
 **Files:**
-- Create: src/net/api.ts, src/net/api.test.ts, src/net/fake-api.ts, src/core/sync.ts, src/core/sync.test.ts, src/vite-env.d.ts(환경 변수 타입)
+- Create: src/net/api.ts, src/net/api.test.ts, src/net/fake-api.ts, src/core/sync.ts, src/core/sync.test.ts, src/core/logincode.ts, src/core/logincode.test.ts, src/vite-env.d.ts(환경 변수 타입)
 - Modify: package.json (@supabase/supabase-js)
 
 **Interfaces:**
@@ -261,10 +263,11 @@ test('정답은 순서 번호와 함께, 따옴표는 이스케이프', () => {
   - api.ts:
     - interface Comment { id: number; day: number; boardUser: string; author: string; nickname: string; body: string; createdAt: string }
     - interface WeeklyRow { userId: string; nickname: string; points: number; solvedDays: number; totalTries: number }
-    - interface Api { onAuth(cb: (userId: string | null) => void): void; signIn(): Promise<void>; signOut(): Promise<void>; myNickname(): Promise<string | null>; kakaoNickname(): string | null; setNickname(n: string): Promise<'ok' | 'taken' | 'invalid'>; deleteAccount(): Promise<void>; dailyStart(day: number): Promise<void>; dailyGuess(day: number, guess: string): Promise<void>; dailyUpload(day: number, guesses: string[]): Promise<void>; dailyMine(day: number): Promise<string[] | null>; practiceNew(): Promise<{ id: number; answerIdx: number }>; practiceCurrent(): Promise<{ id: number; answerIdx: number; guesses: string[] } | null>; practiceGuess(id: number, guess: string): Promise<void>; todayBoard(day: number): Promise<TodayRow[]>; comments(day: number): Promise<Comment[]>; addComment(day: number, boardUser: string, body: string): Promise<void>; removeComment(id: number): Promise<void>; weekly(weekStartDay: number): Promise<WeeklyRow[]>; practiceWeek(weekStartDay: number): Promise<PracticeRow[]> }
+    - interface Api { onAuth(cb: (userId: string | null) => void): void; signUp(code: string): Promise<void>; signInWithCode(code: string): Promise<boolean>; signOut(): Promise<void>; myNickname(): Promise<string | null>; setNickname(n: string): Promise<'ok' | 'taken' | 'invalid'>; deleteAccount(): Promise<void>; dailyStart(day: number): Promise<void>; dailyGuess(day: number, guess: string): Promise<void>; dailyUpload(day: number, guesses: string[]): Promise<void>; dailyMine(day: number): Promise<string[] | null>; practiceNew(): Promise<{ id: number; answerIdx: number }>; practiceCurrent(): Promise<{ id: number; answerIdx: number; guesses: string[] } | null>; practiceGuess(id: number, guess: string): Promise<void>; todayBoard(day: number): Promise<TodayRow[]>; comments(day: number): Promise<Comment[]>; addComment(day: number, boardUser: string, body: string): Promise<void>; removeComment(id: number): Promise<void>; weekly(weekStartDay: number): Promise<WeeklyRow[]>; practiceWeek(weekStartDay: number): Promise<PracticeRow[]> }
     - createApi(client: SupabaseLike | null): Api | null — null 이면 손님 모드. SupabaseLike 는 시험에서 가짜를 넣을 수 있는 최소 모양(rpc, from, auth).
     - getApi(): Api | null — 환경 변수가 있으면 supabase-js 클라이언트로, 개발 중 주소에 ?fake=1 이면 fake-api, 없으면 null.
-    - signIn 은 signInWithOAuth({ provider: 'kakao', options: { redirectTo: location.href } }).
+    - signUp / signInWithCode 는 codeToEmail(code) 와 code 로 auth.signUp / auth.signInWithPassword. signInWithCode 는 틀린 코드면 false.
+  - logincode.ts: makeLoginCode(random: Uint8Array): string ('XXXX-XXXX-XXXX'), normalizeCode(input: string): string | null (12자 대문자, 대시 없음), codeToEmail(code: string): Promise<string>
   - 함수 오류는 Error 의 message 를 SQL 오류 이름(wrong_day 등)으로 맞춘 ApiError(code: string) 로 던진다.
   - sync.ts:
     - createOutbox(send: (item: OutItem) => Promise<void>): { push(item: OutItem): void; flush(): Promise<void>; size(): number }
@@ -274,6 +277,23 @@ test('정답은 순서 번호와 함께, 따옴표는 이스케이프', () => {
 - [ ] **Step 1: 실패하는 시험**
 
 ```ts
+// logincode.test.ts
+test('코드는 4-4-4, 헷갈리는 글자 없음', () => {
+  const c = makeLoginCode(new Uint8Array(12).map((_, i) => i * 21));
+  expect(c).toMatch(/^[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$/);
+});
+test('입력은 대소문자·공백·대시 무시, 목록 밖 글자는 null', () => {
+  expect(normalizeCode(' 7kq2-9xmp 4hwd ')).toBe('7KQ29XMP4HWD');
+  expect(normalizeCode('7KQ2-9XMP-4HW')).toBeNull();
+  expect(normalizeCode('OKQ2-9XMP-4HWD')).toBeNull();
+});
+test('같은 코드는 같은 가짜 이메일, 코드는 이메일에 드러나지 않음', async () => {
+  const e = await codeToEmail('7KQ29XMP4HWD');
+  expect(e).toBe(await codeToEmail('7KQ29XMP4HWD'));
+  expect(e).toMatch(/^u[0-9a-f]{32}@jamo-word\.invalid$/);
+  expect(e).not.toContain('7KQ2');
+});
+
 // api.test.ts — 가짜 SupabaseLike 로 부른 이름·인자 기록
 test('dailyGuess 는 daily_guess 를 부른다', async () => { /* rpc 기록 = ['daily_guess', { p_day: 1, p_guess: 'ㅍㅕㄴㄹㅣ' }] */ });
 test('setNickname 은 nickname_taken → taken, nickname_invalid → invalid', ...);
@@ -337,7 +357,7 @@ test('둘 다 없으면 아무것도 안 한다', () => {
 
 ---
 
-### Task 7: 로그인 화면
+### Task 7: 참여 화면
 
 **Files:**
 - Create: src/ui/auth.ts
@@ -345,15 +365,19 @@ test('둘 다 없으면 아무것도 안 한다', () => {
 
 **Interfaces:**
 - Consumes: Api (Task 5)
+- Consumes: makeLoginCode, normalizeCode (Task 5)
 - Produces: mountAuth(api: Api, el: HTMLElement, onChange: (userId: string | null, nickname: string | null) => void): void
 
 - [ ] **Step 1: 구현**
-  - 위쪽 줄 오른쪽 끝에 버튼: 로그아웃 상태 "로그인"(카카오 노란색은 쓰지 않고 원고지 잉크 버튼, 글자 "카카오로 로그인"은 창 안에서), 로그인 상태 닉네임.
-  - 닉네임이 없으면(처음 로그인) 닉네임 창을 띄운다: 2 ~ 10자 입력(기본값 kakaoNickname()), "정하기". taken → "이미 있는 닉네임이에요", invalid → "2 ~ 10자로 정해 주세요". 닫기 없음, "로그아웃"만.
-  - 닉네임을 누르면 작은 메뉴: "닉네임 바꾸기", "로그아웃", "탈퇴". 탈퇴는 확인 창(브라우저 confirm 이 아닌 dialog) "모든 기록과 댓글이 지워져요" → deleteAccount → 로그아웃.
-- [ ] **Step 2: 확인** — npm run typecheck. ?fake=1 headless: 닉네임 창(빈칸, 1자 → 안내, 정상), 메뉴 열고 닫기, 390×664·375×548·다크 화면 캡처 확인. 가로 넘침 없음.
-- [ ] **Step 3: 사용자 확인** — 사용자가 npm run dev(로컬, .env.local)에서 카카오로 로그인 → 닉네임 → 로그아웃 → 다시 로그인하면 닉네임 유지.
-- [ ] **Step 4: 커밋** — git commit -m "feat: kakao login, nickname and account menu"
+  - 위쪽 줄 오른쪽 끝에 버튼: 로그아웃 상태 "참여", 로그인 상태 닉네임.
+  - 참여 창(원고지 dialog): 탭 "새로 시작" / "코드로 로그인".
+    - 새로 시작: 닉네임 입력(2 ~ 10자) → "시작" → makeLoginCode → signUp → setNickname. taken → "이미 있는 닉네임이에요", invalid → "2 ~ 10자로 정해 주세요". 성공하면 코드 화면: 코드 크게, "복사", "다른 기기에서 쓰려면 이 코드가 필요해요", "확인". 코드는 localStorage 'jamo-word:code' 에 저장(try/catch).
+    - 코드로 로그인: 입력 → normalizeCode(null 이면 "코드를 다시 확인해 주세요") → signInWithCode(false 면 같은 안내) → 성공하면 코드 저장.
+  - 로그인됐는데 닉네임이 없으면(가입 중 끊김) 닉네임 창을 다시 띄운다(닫기 없음, "로그아웃"만).
+  - 닉네임을 누르면 작은 메뉴: "내 로그인 코드", "닉네임 바꾸기", "로그아웃"(확인: "코드가 없으면 다시 들어올 수 없어요"), "탈퇴"(확인: "모든 기록과 댓글이 지워져요" → deleteAccount → 로그아웃). 확인은 브라우저 confirm 이 아닌 dialog.
+- [ ] **Step 2: 확인** — npm run typecheck. ?fake=1 headless: 새로 시작(1자 → 안내, 정상 → 코드 화면), 코드로 로그인(틀린 코드 → 안내), 메뉴 열고 닫기, 390×664·375×548·다크 화면 캡처 확인. 가로 넘침 없음.
+- [ ] **Step 3: 실제 서버 확인** — Claude 가 로컬(.env.local)에서 headless 로 새로 시작 → 코드 받기 → 로그아웃 → 코드로 로그인 → 닉네임 유지 확인, 시험 계정은 탈퇴로 지움. 사용자도 휴대폰에서 한 번.
+- [ ] **Step 4: 커밋** — git commit -m "feat: join with nickname and login code, account menu"
 
 ---
 
@@ -369,13 +393,13 @@ test('둘 다 없으면 아무것도 안 한다', () => {
 
 - [ ] **Step 1: 구현**
   - 위쪽 줄에 "순위" 버튼(api 가 null 이면 숨김). 결과 쪽지(오늘 모드)에 "순위 보기".
-  - 순위 종이: 판 자리를 덮는 원고지 한 장, 탭 "오늘 / 이번 주 / 연습 연승", 닫기. 로그아웃 상태면 "로그인하면 순위에 올라가요" + 로그인 버튼만.
+  - 순위 종이: 판 자리를 덮는 원고지 한 장, 탭 "오늘 / 이번 주 / 연습 연승", 닫기. 로그아웃 상태면 "참여하면 순위에 올라가요" + 참여 버튼만.
   - 오늘: finishedToday 가 아니면 "오늘 단어를 끝내면 볼 수 있어요". 끝냈으면 orderToday 결과. 줄: 순위, 닉네임, "3/6 1:12" / "못 맞힘" / "하는 중", untimed 는 시간 자리에 "로그인 전". 내 줄 표시. 줄을 누르면 판(낱자와 색, 색은 scoreGuess 로 정답과 비교해 브라우저에서 계산)과 댓글, 입력칸(200자, "남김"), 내 댓글에 "지우기". 하는 중인 줄은 펼치지 않음.
   - 이번 주: weekly(weekStart(today)), 줄: 순위, 닉네임, 점수, "맞힌 날 n". "지난주" 버튼 → weekly(weekStart(today) - 7).
   - 연습 연승: streakRanking(practiceWeek(weekStart(today)), weekStart(today)), 줄: 순위, 닉네임, "최고 n연승", 내 줄에 "지금 n".
   - 디자인: 원고지 주홍 줄 표, 먹 글씨, 숫자는 기존 글꼴, 라이트·다크.
 - [ ] **Step 2: 확인** — ?fake=1 headless: 오늘(끝내기 전 안내 / 끝낸 뒤 표·펼치기·댓글 남기기·지우기), 이번 주·지난주, 연승. 390×664·375×548·다크 캡처, 가로 넘침 없음. 손님 모드에서 순위 버튼 없음.
-- [ ] **Step 3: 사용자 확인** — 사용자가 로컬에서 로그인해 오늘 단어를 끝내고 순위·댓글을 본다(지인 계정이 없으면 자기 줄 하나).
+- [ ] **Step 3: 실제 서버 확인** — Claude 가 로컬에서 시험 계정 둘로 오늘 단어를 끝내고 순위·댓글·주간·연승을 확인한 뒤 두 계정을 탈퇴로 지운다.
 - [ ] **Step 4: 커밋** — git commit -m "feat: ranking sheet with today, weekly and practice streak boards and comments"
 
 ---
@@ -387,6 +411,6 @@ test('둘 다 없으면 아무것도 안 한다', () => {
 
 - [ ] **Step 1: pages.yml** — build 단계에 env VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}, VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}.
 - [ ] **Step 2: 레포 변수** — 사용자 승인 뒤 gh variable set 두 개(값은 .env.local 에서 읽어 넣고 화면에 찍지 않음).
-- [ ] **Step 3: 문서** — README: 현재 상태, 폴더 구조(supabase/, src/net, src/ui, src/server), 실행(npm run seed-sql, supabase db push, .env.local), 서버 경로(Supabase 프로젝트, 카카오 앱 이름). HISTORY 기록.
+- [ ] **Step 3: 문서** — README: 현재 상태, 폴더 구조(supabase/, src/net, src/ui, src/server), 실행(npm run seed-sql, supabase db push, .env.local), 서버 경로(Supabase 프로젝트 이름·지역). HISTORY 기록.
 - [ ] **Step 4: 확인** — npm run typecheck, npm test, npm run build 성공. 빌드 결과에 fake-api 가 들어가지 않았는지(grep makeFakeApi dist 없음), service_role 문자열 없음.
-- [ ] **Step 5: 커밋 후 push 묻기** — git commit -m "ci: supabase settings for pages build". push 하면 배포가 다시 된다는 것과 올릴 커밋을 알리고 승인받는다. 배포 뒤 사용자가 휴대폰에서 로그인·순위를 확인.
+- [ ] **Step 5: 커밋 후 push 묻기** — git commit -m "ci: supabase settings for pages build". push 하면 배포가 다시 된다는 것과 올릴 커밋을 알리고 승인받는다. 배포 뒤 사용자가 휴대폰에서 참여·순위를 확인.
