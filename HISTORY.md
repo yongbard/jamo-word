@@ -62,3 +62,5 @@
 - 한 일: 아이디로 가짜 이메일(아이디@jamo-word.invalid)을 만들어 Supabase 이메일·비밀번호 계정으로 씀. 서버 SQL·설정은 그대로. 아이디는 순위에 안 보이고 닉네임이 따로 보임(사용자 선택).
 - 바뀐 파일: src/core/loginid.ts(새), src/net/api.ts(signUp·signIn·changePassword), src/net/fake-api.ts, src/ui/auth.ts, src/ui/ranking.ts, src/style.css. 로그인 코드는 archive/src/core/logincode.ts 로 옮김.
 - 시험: 75개 통과. 가짜 서버 화면 확인 26개 통과(375px, 밝음·어두움). 최종 검토(중요 1: 가입 요청 중에 창을 닫거나 탭을 바꾸면 닫을 수 없는 닉네임 창이 뜸)를 고침. 실제 서버 확인 16개 통과(중복 아이디 user_already_exists, 틀린 비밀번호 invalid_credentials, 5자 비밀번호 거절 weak_password, 비밀번호 바꾸기). 시험 계정은 지움.
+
+- 배포(사용자 승인): main 합침(시험 75개), push 2f7ec5d, run 46579893384 성공. 배포 사이트에서 도움말 → 로그인 창, 가입(대문자 아이디) → 로그아웃 → 틀린 비밀번호 → 로그인 → 탈퇴 확인 9개 통과. 시험 계정은 탈퇴로 지움.
