@@ -1,6 +1,6 @@
 // Supabase 서버 부르기. 환경 변수가 없으면 null(손님 모드).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { codeToEmail } from '../core/logincode';
+import { idToEmail } from '../core/loginid';
 import { dayStartIso } from '../core/daily';
 import type { TodayRow, PracticeRow } from '../core/rank';
 
@@ -23,8 +23,10 @@ export interface WeeklyRow { userId: string; nickname: string; points: number; s
 
 export interface Api {
   onAuth(cb: (userId: string | null) => void): void;
-  signUp(code: string): Promise<void>;
-  signInWithCode(code: string): Promise<boolean>;
+  /** id 는 normalizeId 를 거친 값 */
+  signUp(id: string, password: string): Promise<'ok' | 'taken'>;
+  signIn(id: string, password: string): Promise<'ok' | 'wrong'>;
+  changePassword(password: string): Promise<void>;
   signOut(): Promise<void>;
   myNickname(): Promise<string | null>;
   setNickname(n: string): Promise<'ok' | 'taken' | 'invalid'>;
@@ -69,13 +71,21 @@ export function createApi(client: SupabaseClient | null): Api | null {
     onAuth(cb) {
       sb.auth.onAuthStateChange((_event, session) => cb(session?.user.id ?? null));
     },
-    async signUp(code) {
-      const { error } = await sb.auth.signUp({ email: await codeToEmail(code), password: code });
-      if (error) throw toApiError(error.message);
+    async signUp(id, password) {
+      const { error } = await sb.auth.signUp({ email: idToEmail(id), password });
+      if (!error) return 'ok';
+      if (error.code === 'user_already_exists' || error.message.includes('already registered')) return 'taken';
+      throw toApiError(error.message);
     },
-    async signInWithCode(code) {
-      const { error } = await sb.auth.signInWithPassword({ email: await codeToEmail(code), password: code });
-      return !error;
+    async signIn(id, password) {
+      const { error } = await sb.auth.signInWithPassword({ email: idToEmail(id), password });
+      if (!error) return 'ok';
+      if (error.code === 'invalid_credentials' || error.message.includes('Invalid login credentials')) return 'wrong';
+      throw new ApiError('network');
+    },
+    async changePassword(password) {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error) throw toApiError(error.message);
     },
     async signOut() {
       await sb.auth.signOut();

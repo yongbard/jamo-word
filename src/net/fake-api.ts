@@ -6,7 +6,6 @@ import type { TodayRow, PracticeRow } from '../core/rank';
 import { ApiError, type Api, type Comment, type WeeklyRow } from './api';
 
 const answers = answersData as Answer[];
-const TEST_CODE = '23456789ABCD'; // 이 코드로만 '시험' 계정에 로그인된다
 
 interface Game { userId: string; day: number; guesses: string[]; solved: boolean; finished: boolean; untimed: boolean; startedAt: string | null; finishedAt: string | null }
 
@@ -42,6 +41,9 @@ export function makeFakeApi(): Api {
   addPractice('u-cheolsu', 'won', 6);
   addPractice('u-cheolsu', 'won', 7);
 
+  // 아이디 → 계정. test / test1234 로 '시험' 계정에 로그인된다
+  const accounts = new Map<string, { password: string; uid: string }>([
+    ['test', { password: 'test1234', uid: 'u-test' }], ['minji', { password: 'minji1234', uid: 'u-minji' }]]);
   let me: string | null = null;
   const listeners: ((id: string | null) => void)[] = [];
   const emit = (id: string | null) => listeners.forEach((l) => l(id));
@@ -61,11 +63,24 @@ export function makeFakeApi(): Api {
 
   return {
     onAuth(cb) { listeners.push(cb); cb(me); },
-    async signUp(code) { log('signUp', code); await tick(); me = `u-${code}`; emit(me); },
-    async signInWithCode(code) {
-      log('signInWithCode', code); await tick();
-      if (code.replace(/-/g, '') !== TEST_CODE) return false;
-      me = 'u-test'; emit(me); return true;
+    async signUp(id, password) {
+      log('signUp', id); await tick();
+      if (w.__fakeNet === 'down') throw new ApiError('network');
+      if (accounts.has(id)) return 'taken';
+      accounts.set(id, { password, uid: `u-${id}` });
+      me = `u-${id}`; emit(me); return 'ok';
+    },
+    async signIn(id, password) {
+      log('signIn', id); await tick();
+      if (w.__fakeNet === 'down') throw new ApiError('network');
+      const a = accounts.get(id);
+      if (!a || a.password !== password) return 'wrong';
+      me = a.uid; emit(me); return 'ok';
+    },
+    async changePassword(password) {
+      log('changePassword'); await tick();
+      const a = [...accounts.values()].find((x) => x.uid === need());
+      if (a) a.password = password;
     },
     async signOut() { me = null; emit(null); },
     async myNickname() { return me ? nicks.get(me) ?? null : null; },
@@ -76,7 +91,11 @@ export function makeFakeApi(): Api {
       if ([...nicks].some(([id, v]) => v === s && id !== me)) return 'taken';
       nicks.set(need(), s); return 'ok';
     },
-    async deleteAccount() { log('deleteAccount'); nicks.delete(need()); me = null; emit(null); },
+    async deleteAccount() {
+      log('deleteAccount'); const id = need(); nicks.delete(id);
+      for (const [k, a] of accounts) if (a.uid === id) accounts.delete(k);
+      me = null; emit(null);
+    },
     async dailyStart(day) { log('dailyStart', day); const id = play(); if (!mine(day)) games.push({ userId: id, day, guesses: [], solved: false, finished: false, untimed: false, startedAt: new Date().toISOString(), finishedAt: null }); },
     async dailyGuess(day, guess) {
       log('dailyGuess', day, guess); const id = play();
