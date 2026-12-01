@@ -14,7 +14,7 @@
 
 - 설계: docs/2026-11-30-jamo-word-design.md
 - 구현 계획: docs/2026-11-30-jamo-word-plan.md (작업 6개)
-- 2026-12-01 참여(닉네임 + 로그인 코드)·순위(오늘·이번 주·연습 연승)·댓글: 설계 docs/2026-12-01-ranking-design.md, 계획 docs/2026-12-01-ranking-plan.md. 브랜치 feat/ranking, 실제 Supabase 연결·확인 끝, 배포 전.
+- 2026-12-01 참여(닉네임 + 로그인 코드)·순위(오늘·이번 주·연습 연승)·댓글: 설계 docs/2026-12-01-ranking-design.md, 계획 docs/2026-12-01-ranking-plan.md. main 합침, 배포됨(2026-12-01).
 
 ## 데이터
 
