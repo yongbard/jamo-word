@@ -5,6 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 const MIGRATIONS = new URL('../../supabase/migrations/', import.meta.url);
 export const RANKING_SQL = new URL('20261201000000_ranking.sql', MIGRATIONS);
 export const WORDS_SQL = new URL('20261201000100_words.sql', MIGRATIONS);
+export const GRANTS_SQL = new URL('20261201000200_grants.sql', MIGRATIONS);
 
 const AUTH_STUB = `
 create role anon nologin;
@@ -16,9 +17,9 @@ create function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema auth to anon, authenticated;
 grant usage on schema public to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
-alter default privileges in schema public grant all on sequences to anon, authenticated;
 `;
+// 새 Supabase 프로젝트는 새 표를 anon·authenticated 에 자동으로 열어 주지 않는다(2026-12-01 실제 서버에서 확인).
+// 그래서 여기서도 기본 권한을 주지 않고, 마이그레이션의 grant 만으로 시험한다.
 
 export interface Db {
   /** 그 사용자로 SQL 실행(id 가 null 이면 손님). 행을 돌려준다. */
@@ -35,6 +36,7 @@ export async function makeDb(): Promise<Db> {
   const pg = new PGlite();
   await pg.exec(AUTH_STUB);
   await pg.exec(readFileSync(RANKING_SQL, 'utf8'));
+  await pg.exec(readFileSync(GRANTS_SQL, 'utf8'));
 
   const admin = async <T,>(sql: string, params: unknown[] = []) => (await pg.query<T>(sql, params)).rows;
   const asUser = async <T,>(id: string | null, sql: string, params: unknown[] = []) => {

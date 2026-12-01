@@ -171,7 +171,9 @@ test('진행 중 연습 판은 남에게 안 보인다', async () => {
 test('게임 표는 직접 쓸 수 없다', async () => {
   await expect(db.asUser(A, `insert into daily_games (user_id, day, solved, finished) values ($1, 1, true, true)`, [A])).rejects.toThrow();
   await finishToday(A);
-  await db.asUser(A, 'update daily_games set guesses = $1 where user_id = $2', [[PYEON], A]);
+  await expect(db.asUser(A, 'update daily_games set guesses = $1 where user_id = $2', [[PYEON], A])).rejects.toThrow();
+  await expect(db.asUser(A, 'update profiles set nickname = $1 where id = $2', ['가', A])).rejects.toThrow();
+  await expect(db.asUser(A, 'insert into comments (day, board_user, author, body, created_at) values (1, $1, $1, $2, now())', [A, '앞으로'])).rejects.toThrow();
   const [g] = await db.admin<{ guesses: string[] }>('select guesses from daily_games where user_id = $1', [A]);
   expect(g.guesses).toHaveLength(2);
 });
