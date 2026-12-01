@@ -16,6 +16,7 @@
 - 구현 계획: docs/2026-11-30-jamo-word-plan.md (작업 6개)
 - 2026-12-01 참여(닉네임 + 로그인 코드)·순위(오늘·이번 주·연습 연승)·댓글: 설계 docs/2026-12-01-ranking-design.md, 계획 docs/2026-12-01-ranking-plan.md. main 합침, 배포됨(2026-12-01).
 - 2026-12-01 로그인을 아이디·비밀번호로 바꿈(로그인 코드 없앰). 처음 열면 로그인 창, 비회원으로 계속 가능. 설계 docs/2026-12-01-id-login-design.md, 계획 docs/2026-12-01-id-login-plan.md. main 합침, 배포됨(2026-12-01).
+- 2026-12-01 옛 화면 막기: 배포된 빌드(version.json)가 화면과 다르면 자동 새로고침, 저장된 오늘 판은 정답이 다르면 버림, 정답 순서(앞 1,091개)를 시험으로 고정. 브랜치 fix/stale-build.
 
 ## 데이터
 
@@ -34,7 +35,7 @@
 ```
 jamo_word_261130/
 ├── README.md, HISTORY.md
-├── package.json, tsconfig.json, vite.config.ts   (base /jamo-word/)
+├── package.json, tsconfig.json, vite.config.ts   (base /jamo-word/, 빌드 번호·dist/version.json 만듦)
 ├── .github/workflows/pages.yml   main push → 시험·빌드 → GitHub Pages
 ├── data/raw/                     사전 parquet (git 제외)
 ├── supabase/migrations/          서버 표·함수·권한(20261201000000_ranking.sql), 단어 목록(…_words.sql, 만든 파일)
@@ -48,7 +49,8 @@ jamo_word_261130/
     ├── core/score.ts      칸 색 판정, 키보드 색
     ├── core/game.ts       판 진행(5칸, 6번)
     ├── core/daily.ts      오늘 번호(KST, 2026-12-01 = 1번)
-    ├── core/storage.ts    오늘 판 저장(localStorage)
+    ├── core/storage.ts    오늘 판 저장(localStorage, 키 jamo-word:daily:v2, 정답이 다르면 버림)
+    ├── core/version.ts    옛 화면이면 새로고침할지 판단(빌드 번호 비교)
     ├── core/keymap.ts     컴퓨터 키보드(두벌식, Shift 쌍자음), 화면 키보드 배열(휴대폰 두벌식)
     ├── core/rank.ts       오늘 순위·연습 연승 정렬
     ├── core/sync.ts       보낼 줄 대기열, 로그인 때 오늘 판 맞추기
@@ -61,7 +63,7 @@ jamo_word_261130/
     ├── data/answers.json, guesses.json   단어 목록(npm run words 로 만듦)
     └── tools/words.ts, build-words.ts, seed-sql.ts    사전 → 단어 목록 → SQL
 ```
-시험은 각 모듈 옆 {이름}.test.ts (75개, 서버 SQL 시험 포함).
+시험은 각 모듈 옆 {이름}.test.ts (81개, 서버 SQL 시험 포함). core/daily.test.ts 가 정답 순서(앞 1,091개)를 지문으로 고정한다.
 
 ## 실행
 

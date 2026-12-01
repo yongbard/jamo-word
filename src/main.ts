@@ -8,6 +8,7 @@ import { dayNumber, pickForDay } from './core/daily';
 import { getStore, loadDaily, saveDaily } from './core/storage';
 import { keyAction, keyLabel, TOUCH_ROWS } from './core/keymap';
 import { createOutbox, planDailySync, authTransition, shouldSendStart, type OutItem } from './core/sync';
+import { shouldReload } from './core/version';
 import { getApi, type Api } from './net/api';
 import { mountAuth } from './ui/auth';
 import { openRanking, type RankTab } from './ui/ranking';
@@ -71,7 +72,7 @@ function apply(play: Play, guess: string[]): boolean {
 
 function startDaily(): Play {
   const play = newPlay(todayAnswer);
-  for (const g of loadDaily(store, today)) apply(play, g);
+  for (const g of loadDaily(store, today, todayAnswer.jamo)) apply(play, g);
   return play;
 }
 
@@ -133,7 +134,7 @@ function enter() {
   const guess = play.input.join('');
   play.input = [];
   if (mode === 'daily') {
-    saveDaily(store, today, play.game.rows.map((row) => row.jamo));
+    saveDaily(store, today, todayAnswer.jamo, play.game.rows.map((row) => row.jamo));
     send({ kind: 'daily', day: today, guess });
   } else if (play.serverId !== undefined) {
     send({ kind: 'practice', id: play.serverId, guess });
@@ -340,7 +341,7 @@ async function syncDaily() {
       const play = newPlay(todayAnswer);
       for (const g of plan.guesses) apply(play, g);
       plays.daily = play;
-      saveDaily(store, today, plan.guesses);
+      saveDaily(store, today, todayAnswer.jamo, plan.guesses);
     } else if (plan.kind === 'upload') {
       await api.dailyUpload(day, plan.guesses);
     } else if (plan.kind === 'resend') {
@@ -368,7 +369,7 @@ function onAuthChange(id: string | null, nick: string | null) {
     // 이 기기의 오늘 판·연습 판·보낼 줄은 이전 계정 것(서버에 있음). 다음 계정으로 가지 않게 비운다.
     outbox.clear();
     plays.daily = newPlay(todayAnswer);
-    saveDaily(store, today, []);
+    saveDaily(store, today, todayAnswer.jamo, []);
     startSentDay = -Infinity;
     plays.practice = startPractice();
     render();
@@ -426,8 +427,30 @@ window.addEventListener('keydown', (e) => {
   else typeJamo(a.jamo);
 });
 
+// ---------- 옛 화면 막기 ----------
+
+const RELOAD_KEY = 'jamo-word:reload-to';
+
+/** 배포된 빌드가 이 화면과 다르면 새로고침한다(오늘 판은 저장돼 있어 이어진다). 보낼 줄·쓰던 글이 있으면 다음에. */
+async function checkVersion() {
+  if (import.meta.env.DEV) return;
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, { cache: 'no-store' });
+    const latest = r.ok ? ((await r.json()) as { id?: string }).id ?? null : null;
+    const typing = plays[mode].input.length > 0 ||
+      [...document.querySelectorAll<HTMLInputElement>('dialog[open] input')].some((i) => i.value);
+    if (busy || outbox.size() || typing) return;
+    if (!shouldReload(__BUILD_ID__, latest, sessionStorage.getItem(RELOAD_KEY))) return;
+    sessionStorage.setItem(RELOAD_KEY, latest!); // 못 적으면(예외) 반복될 수 있어 새로고침하지 않는다
+    location.reload();
+  } catch {
+    // 못 받으면 지금 화면으로 계속
+  }
+}
+
 for (const ev of ['visibilitychange', 'pageshow', 'focus']) {
   (ev === 'visibilitychange' ? document : window).addEventListener(ev, () => {
+    if (document.visibilityState === 'visible') void checkVersion();
     if (document.visibilityState === 'visible') void outbox.flush().then(() => syncDaily());
     if (!busy && document.visibilityState === 'visible' && refreshDay()) render();
   });
@@ -435,6 +458,7 @@ for (const ev of ['visibilitychange', 'pageshow', 'focus']) {
 
 buildKeys();
 render();
+void checkVersion();
 try {
   if (!localStorage.getItem('jamo-word:seen-help')) {
     help.showModal();
