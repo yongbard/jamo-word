@@ -16,3 +16,8 @@ export function pickForDay<T>(day: number, list: T[]): T {
 export function weekStart(day: number): number {
   return day - (((day % 7) + 7) % 7);
 }
+
+/** 그날 KST 0시의 ISO 시각 */
+export function dayStartIso(day: number): string {
+  return new Date((DAY_ONE + day - 1) * DAY_MS - KST_MS).toISOString();
+}

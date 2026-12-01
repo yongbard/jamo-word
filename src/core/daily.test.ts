@@ -1,4 +1,4 @@
-import { dayNumber, pickForDay, weekStart } from './daily';
+import { dayNumber, pickForDay, weekStart, dayStartIso } from './daily';
 
 test('dayNumber 는 KST 기준', () => {
   expect(dayNumber(new Date('2026-12-01T00:00:00+09:00'))).toBe(1);
@@ -19,4 +19,9 @@ test('weekStart 는 KST 월요일 번호', () => {
   expect(weekStart(6)).toBe(0); // 12-06 일
   expect(weekStart(7)).toBe(7); // 12-07 월
   expect(weekStart(-1)).toBe(-7); // 11-29 일
+});
+
+test('dayStartIso 는 그날 KST 0시', () => {
+  expect(dayStartIso(0)).toBe('2026-11-29T15:00:00.000Z');
+  expect(dayStartIso(1)).toBe('2026-11-30T15:00:00.000Z');
 });
