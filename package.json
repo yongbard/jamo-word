@@ -11,6 +11,7 @@
     "words": "tsx src/tools/build-words.ts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@types/node": "^26.6.11",
     "hyparquet": "^1.33.2",
     "tsx": "^4.23.15",
