@@ -1,13 +1,18 @@
-// 참여(닉네임 + 로그인 코드), 코드로 로그인, 닉네임 메뉴(내 코드·닉네임 바꾸기·로그아웃·탈퇴).
+// 로그인 창(로그인 / 회원가입 / 비회원으로 계속), 닉네임 메뉴(닉네임·비밀번호 바꾸기·로그아웃·탈퇴).
 import type { Api } from '../net/api';
-import { makeLoginCode, normalizeCode } from '../core/logincode';
-
-const CODE_KEY = 'jamo-word:code';
-const saveCode = (code: string) => { try { localStorage.setItem(CODE_KEY, code); } catch { /* 저장 못 하면 메뉴에서 못 볼 뿐 */ } };
-const loadCode = () => { try { return localStorage.getItem(CODE_KEY); } catch { return null; } };
-const forgetCode = () => { try { localStorage.removeItem(CODE_KEY); } catch { /* 없음 */ } };
+import { normalizeId, checkPassword } from '../core/loginid';
 
 const NICK_HELP = '2 ~ 10자로 정해 주세요';
+const MSG = {
+  id: '아이디는 영문·숫자 4~16자예요',
+  short: '비밀번호는 6자 이상이에요',
+  mismatch: '비밀번호가 서로 달라요',
+  idTaken: '이미 있는 아이디예요',
+  nickTaken: '이미 있는 닉네임이에요',
+  wrong: '아이디나 비밀번호가 틀렸어요',
+  network: '지금은 할 수 없어요. 잠시 뒤 다시 해 주세요',
+  forget: '비밀번호를 잊으면 찾을 수 없어요',
+};
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -37,36 +42,25 @@ function confirmSheet(title: string, message: string, ok: string): Promise<boole
   });
 }
 
+const field = (name: string, placeholder: string, type: string, autocomplete: string, maxLength = 40) =>
+  el('input', { name, type, placeholder, autocomplete, maxLength, className: 'line-input', autocapitalize: 'off', spellcheck: false });
+
 export function mountAuth(api: Api, host: HTMLElement, onChange: (userId: string | null, nickname: string | null) => void): void {
   let userId: string | null = null;
   let nickname: string | null = null;
   let joining = false; // 가입 중(계정은 생겼고 닉네임은 아직)
+  let firstAuth = true;
+  try { localStorage.removeItem('jamo-word:code'); } catch { /* 예전 로그인 코드. 못 지워도 쓰지 않는다 */ }
 
   const button = el('button', { type: 'button', className: 'tool-btn auth-btn' });
   const menu = el('div', { className: 'auth-menu', hidden: true });
   host.append(button, menu);
 
   const render = () => {
-    button.textContent = userId ? nickname ?? '…' : '참여';
-    button.setAttribute('aria-label', userId ? `${nickname ?? ''} 메뉴` : '참여하기');
+    button.textContent = userId ? nickname ?? '…' : '로그인';
+    button.setAttribute('aria-label', userId ? `${nickname ?? ''} 메뉴` : '로그인');
     button.classList.toggle('in', !!userId);
   };
-
-  // ---------- 코드 보여 주기 ----------
-  function showCode(code: string, fresh: boolean) {
-    const copy = el('button', { type: 'button', className: 'plain-btn', textContent: '복사' });
-    const ok = el('button', { type: 'button', className: 'ink-btn', textContent: '확인' });
-    const d = sheet(fresh ? '내 로그인 코드' : '내 로그인 코드',
-      el('p', { className: 'code-big', textContent: code }),
-      el('p', { textContent: '다른 기기에서 쓰려면 이 코드가 필요해요' + (fresh ? '. 어딘가에 적어 두세요.' : '') }),
-      el('div', { className: 'sheet-actions' }, copy, ok));
-    copy.onclick = async () => {
-      try { await navigator.clipboard.writeText(code); copy.textContent = '복사했어요'; } catch { copy.textContent = '길게 눌러 복사'; }
-    };
-    ok.onclick = () => { d.close(); d.remove(); };
-    d.addEventListener('close', () => d.remove());
-    d.showModal();
-  }
 
   // ---------- 닉네임 ----------
   /** forced: 가입 중 끊겨 닉네임이 없을 때. 닫을 수 없고 "로그아웃"만. */
@@ -89,41 +83,72 @@ export function mountAuth(api: Api, host: HTMLElement, onChange: (userId: string
         render();
         onChange(userId, nickname);
         d.close(); d.remove();
-      } else msg.textContent = r === 'taken' ? '이미 있는 닉네임이에요' : r === 'invalid' ? NICK_HELP : '지금은 바꿀 수 없어요. 잠시 뒤 다시 해 주세요';
+      } else msg.textContent = r === 'taken' ? MSG.nickTaken : r === 'invalid' ? NICK_HELP : MSG.network;
     };
     d.showModal();
     input.focus();
   }
 
-  // ---------- 참여 창 ----------
-  function joinSheet() {
-    const tabNew = el('button', { type: 'button', className: 'mode', textContent: '새로 시작' });
-    const tabCode = el('button', { type: 'button', className: 'mode', textContent: '코드로 로그인' });
-    const input = el('input', { type: 'text', className: 'line-input' });
+  // ---------- 비밀번호 바꾸기 ----------
+  function passwordSheet() {
+    const pw = field('password', '새 비밀번호', 'password', 'new-password');
+    const pw2 = field('password2', '새 비밀번호 확인', 'password', 'new-password');
+    const msg = el('p', { className: 'sheet-msg', textContent: MSG.forget });
+    const ok = el('button', { type: 'submit', className: 'ink-btn', textContent: '바꾸기' });
+    const cancel = el('button', { type: 'button', className: 'plain-btn', textContent: '취소' });
+    const form = el('form', { className: 'auth-form' }, pw, pw2, msg, el('div', { className: 'sheet-actions' }, cancel, ok));
+    const d = sheet('비밀번호 바꾸기', form);
+    cancel.onclick = () => d.close();
+    d.addEventListener('close', () => d.remove());
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const c = checkPassword(pw.value, pw2.value);
+      if (c !== 'ok') { msg.textContent = MSG[c]; return; }
+      ok.disabled = true;
+      try {
+        await api.changePassword(pw.value);
+        msg.textContent = '바꿨어요';
+        setTimeout(() => d.close(), 700);
+      } catch {
+        msg.textContent = MSG.network;
+        ok.disabled = false;
+      }
+    };
+    d.showModal();
+    pw.focus();
+  }
+
+  // ---------- 로그인 창 ----------
+  function loginSheet() {
+    const tabIn = el('button', { type: 'button', className: 'mode', textContent: '로그인' });
+    const tabUp = el('button', { type: 'button', className: 'mode', textContent: '회원가입' });
+    const id = field('id', '아이디', 'text', 'username', 16);
+    const pw = field('password', '비밀번호', 'password', 'current-password');
+    const pw2 = field('password2', '비밀번호 확인', 'password', 'new-password');
+    const nick = field('nickname', '닉네임 (순위에 보여요)', 'text', 'off', 10);
     const msg = el('p', { className: 'sheet-msg' });
     const ok = el('button', { type: 'submit', className: 'ink-btn' });
-    const cancel = el('button', { type: 'button', className: 'plain-btn', textContent: '닫기' });
-    const form = el('form', {}, input, msg, el('div', { className: 'sheet-actions' }, cancel, ok));
-    const d = sheet('참여하기', el('p', { className: 'sheet-note', textContent: '참여하면 순위에 올라가고 댓글을 남길 수 있어요. 이메일·전화번호는 받지 않아요.' }),
-      el('nav', { className: 'modes sheet-tabs' }, tabNew, tabCode), form);
-    let tab: 'new' | 'code' = 'new';
-    let pendingCode: string | null = null; // 계정은 만들었는데 닉네임이 겹쳐 다시 정하는 중
+    const guest = el('button', { type: 'button', className: 'link-btn guest-btn', textContent: '비회원으로 계속' });
+    const form = el('form', { className: 'auth-form' }, id, pw, pw2, nick, msg, el('div', { className: 'sheet-actions' }, ok));
+    const d = sheet('로그인', el('p', { className: 'sheet-note', textContent: '로그인하면 순위에 올라가고 댓글을 남길 수 있어요. 이메일·전화번호는 받지 않아요.' }),
+      el('nav', { className: 'modes sheet-tabs' }, tabIn, tabUp), form, guest);
+    let tab: 'in' | 'up' = 'in';
+    let made = false; // 계정은 만들었는데 닉네임이 겹쳐 다시 정하는 중
 
     const setTab = (t: typeof tab) => {
+      if (made) return; // 가입 마무리 중에는 탭을 바꾸지 않는다
       tab = t;
-      tabNew.setAttribute('aria-pressed', String(t === 'new'));
-      tabCode.setAttribute('aria-pressed', String(t === 'code'));
-      input.value = '';
-      input.maxLength = t === 'new' ? 10 : 20;
-      input.placeholder = t === 'new' ? '닉네임' : '예: 7KQ2-9XMP-4HWD';
-      input.autocapitalize = t === 'code' ? 'characters' : 'off';
-      msg.textContent = t === 'new' ? NICK_HELP : '다른 기기에서 받은 로그인 코드를 넣어 주세요';
-      ok.textContent = t === 'new' ? '시작' : '로그인';
-      input.focus();
+      tabIn.setAttribute('aria-pressed', String(t === 'in'));
+      tabUp.setAttribute('aria-pressed', String(t === 'up'));
+      pw2.hidden = nick.hidden = t === 'in';
+      pw.autocomplete = t === 'in' ? 'current-password' : 'new-password';
+      msg.textContent = t === 'up' ? MSG.forget : '';
+      ok.textContent = t === 'in' ? '로그인' : '가입';
+      id.focus();
     };
-    tabNew.onclick = () => setTab('new');
-    tabCode.onclick = () => setTab('code');
-    cancel.onclick = () => d.close();
+    tabIn.onclick = () => setTab('in');
+    tabUp.onclick = () => setTab('up');
+    guest.onclick = () => d.close();
     d.addEventListener('close', () => {
       d.remove();
       if (joining) { joining = false; void api.signOut(); } // 닉네임을 못 정한 채 닫으면 만든 계정에서 나온다
@@ -131,40 +156,41 @@ export function mountAuth(api: Api, host: HTMLElement, onChange: (userId: string
 
     form.onsubmit = async (e) => {
       e.preventDefault();
+      const uid = normalizeId(id.value);
+      if (!uid) { msg.textContent = MSG.id; return; }
       ok.disabled = true;
       try {
-        if (tab === 'code') {
-          const code = normalizeCode(input.value);
-          if (!code || !(await api.signInWithCode(code))) { msg.textContent = '코드를 다시 확인해 주세요'; return; }
-          saveCode(`${code.slice(0, 4)}-${code.slice(4, 8)}-${code.slice(8)}`);
-          d.close();
+        if (tab === 'in') {
+          if ((await api.signIn(uid, pw.value)) === 'wrong') msg.textContent = MSG.wrong;
+          else d.close();
           return;
         }
-        const n = input.value.trim();
+        const c = checkPassword(pw.value, pw2.value);
+        if (c !== 'ok') { msg.textContent = MSG[c]; return; }
+        const n = nick.value.trim();
         if (n.length < 2 || n.length > 10) { msg.textContent = NICK_HELP; return; }
-        joining = true;
-        if (!pendingCode) {
-          const shown = makeLoginCode(crypto.getRandomValues(new Uint8Array(12)));
-          await api.signUp(normalizeCode(shown)!);
-          pendingCode = shown;
+        if (!made) {
+          joining = true;
+          if ((await api.signUp(uid, pw.value)) === 'taken') { joining = false; msg.textContent = MSG.idTaken; return; }
+          made = true;
+          id.disabled = pw.disabled = pw2.disabled = true;
         }
         const r = await api.setNickname(n);
-        if (r !== 'ok') { msg.textContent = r === 'taken' ? '이미 있는 닉네임이에요' : NICK_HELP; return; }
+        if (r !== 'ok') { msg.textContent = r === 'taken' ? MSG.nickTaken : NICK_HELP; return; }
         nickname = n;
         joining = false;
-        saveCode(pendingCode);
         render();
         onChange(userId, nickname);
         d.close();
-        showCode(pendingCode, true);
       } catch {
-        msg.textContent = '지금은 참여할 수 없어요. 잠시 뒤 다시 해 주세요';
+        if (!made) joining = false;
+        msg.textContent = MSG.network;
       } finally {
         ok.disabled = false;
       }
     };
     d.showModal();
-    setTab('new');
+    setTab('in');
   }
 
   // ---------- 메뉴 ----------
@@ -174,41 +200,41 @@ export function mountAuth(api: Api, host: HTMLElement, onChange: (userId: string
     return b;
   };
   menu.append(
-    item('내 로그인 코드', () => {
-      const code = loadCode();
-      if (code) showCode(code, false);
-      else void confirmSheet('내 로그인 코드', '이 기기에는 코드가 저장돼 있지 않아요. 처음 참여한 기기에서 확인해 주세요.', '확인');
-    }),
     item('닉네임 바꾸기', () => nicknameSheet(false)),
+    item('비밀번호 바꾸기', () => passwordSheet()),
     item('로그아웃', async () => {
-      if (await confirmSheet('로그아웃', '코드가 없으면 다시 들어올 수 없어요. 로그인 코드를 적어 두었나요?', '로그아웃')) {
-        forgetCode();
-        await api.signOut();
-      }
+      if (await confirmSheet('로그아웃', '아이디와 비밀번호로 다시 들어올 수 있어요.', '로그아웃')) await api.signOut();
     }),
     item('탈퇴', async () => {
-      if (await confirmSheet('탈퇴', '모든 기록과 댓글이 지워져요. 되돌릴 수 없어요.', '탈퇴')) {
-        await api.deleteAccount().catch(() => {});
-        forgetCode();
-      }
+      if (await confirmSheet('탈퇴', '모든 기록과 댓글이 지워져요. 되돌릴 수 없어요.', '탈퇴')) await api.deleteAccount().catch(() => {});
     }),
   );
 
   button.onclick = () => {
-    if (!userId) joinSheet();
+    if (!userId) loginSheet();
     else menu.hidden = !menu.hidden;
   };
   document.addEventListener('click', (e) => {
     if (!menu.hidden && !host.contains(e.target as Node)) menu.hidden = true;
   });
 
-  api.onAuth(async (id) => {
-    userId = id;
-    if (!id) nickname = null;
+  // 처음 열 때 로그인 안 했으면 로그인 창. 도움말 같은 창이 떠 있으면 그 창이 닫힌 뒤에.
+  function openAtStart() {
+    const open = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (open) open.addEventListener('close', () => { if (!userId) openAtStart(); }, { once: true });
+    else loginSheet();
+  }
+
+  api.onAuth(async (uid) => {
+    const first = firstAuth;
+    firstAuth = false;
+    userId = uid;
+    if (!uid) nickname = null;
     else if (!joining) nickname = await api.myNickname().catch(() => null);
     render();
     onChange(userId, nickname);
-    if (id && !nickname && !joining) nicknameSheet(true);
+    if (uid && !nickname && !joining) nicknameSheet(true);
+    if (first && !uid) openAtStart();
   });
   render();
 }

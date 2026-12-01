@@ -438,18 +438,10 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   font-weight: 600;
   font-size: 15px;
 }
-.code-big {
-  margin: 14px 0 !important;
-  padding: 12px 0;
-  text-align: center;
-  font-family: var(--font-ink);
-  font-weight: 900;
-  font-size: 26px !important;
-  letter-spacing: 0.08em;
-  border-top: 1px solid var(--rule-soft);
-  border-bottom: 1px solid var(--rule-soft);
-  user-select: all;
-}
+.auth-form .line-input { font-size: 17px; margin-bottom: 4px; }
+.auth-form .line-input:disabled { color: var(--ink-soft); }
+.auth-form .line-input[hidden] { display: none; }
+.guest-btn { display: block; width: 100%; margin-top: 14px; padding: 10px 0; font-size: 14px; text-align: center; }
 /* ---------- 순위 종이 ---------- */
 .rank-sheet { width: min(440px, calc(100vw - 16px)); height: min(84dvh, 680px); padding: 0; }
 .rank-sheet[open] { display: flex; flex-direction: column; }

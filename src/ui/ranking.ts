@@ -12,7 +12,7 @@ export interface RankContext {
   finishedToday: boolean;
   answerJamo: string[]; // 오늘 정답(남의 판 색을 칠할 때)
   tab: RankTab;
-  onJoin: () => void; // 로그아웃 상태에서 "참여" 누름
+  onJoin: () => void; // 로그아웃 상태에서 "로그인" 누름
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] {
@@ -47,9 +47,9 @@ export function openRanking(api: Api | null, ctx: RankContext): void {
     current = tab;
     for (const [k, b] of Object.entries(tabs)) b.setAttribute('aria-pressed', String(k === tab));
     if (!ctx.userId) {
-      const join = el('button', { type: 'button', className: 'ink-btn', textContent: '참여하기' });
+      const join = el('button', { type: 'button', className: 'ink-btn', textContent: '로그인' });
       join.onclick = () => { d.close(); ctx.onJoin(); };
-      return note('참여하면 순위에 올라가요', join);
+      return note('로그인하면 순위에 올라가요', join);
     }
     note('불러오는 중…');
     try {
