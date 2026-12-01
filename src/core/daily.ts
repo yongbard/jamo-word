@@ -11,3 +11,8 @@ export function pickForDay<T>(day: number, list: T[]): T {
   const n = list.length;
   return list[(((day - 1) % n) + n) % n];
 }
+
+/** 그 주 월요일의 번호. 0번(2026-11-30)이 월요일. */
+export function weekStart(day: number): number {
+  return day - (((day % 7) + 7) % 7);
+}
