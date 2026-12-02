@@ -10,6 +10,7 @@ export type OutItem =
 export function createOutbox(send: (item: OutItem) => Promise<void>, onDrop?: (item: OutItem, code: string) => void) {
   const queue: OutItem[] = [];
   let running: Promise<void> | null = null;
+  let serverFails = 0; // 맨 앞 줄이 모르는 서버 오류로 실패한 횟수
 
   async function run() {
     while (queue.length) {
@@ -17,8 +18,10 @@ export function createOutbox(send: (item: OutItem) => Promise<void>, onDrop?: (i
         await send(queue[0]);
       } catch (e) {
         if (!(e instanceof ApiError) || e.code === 'network') return; // 다음에 다시
+        if (e.code === 'server' && ++serverFails < 3) return; // 모르는 서버 오류: 세 번째에 버린다
         onDrop?.(queue[0], e.code);
       }
+      serverFails = 0;
       queue.shift();
     }
   }
@@ -35,6 +38,7 @@ export function createOutbox(send: (item: OutItem) => Promise<void>, onDrop?: (i
     /** 로그아웃할 때: 다른 계정으로 보내지 않게 비운다 */
     clear() {
       queue.length = 0;
+      serverFails = 0;
     },
   };
 }

@@ -6,6 +6,7 @@ const MIGRATIONS = new URL('../../supabase/migrations/', import.meta.url);
 export const RANKING_SQL = new URL('20261201000000_ranking.sql', MIGRATIONS);
 export const WORDS_SQL = new URL('20261201000100_words.sql', MIGRATIONS);
 export const GRANTS_SQL = new URL('20261201000200_grants.sql', MIGRATIONS);
+export const POLISH_SQL = new URL('20261202000000_polish.sql', MIGRATIONS);
 
 const AUTH_STUB = `
 create role anon nologin;
@@ -37,6 +38,7 @@ export async function makeDb(): Promise<Db> {
   await pg.exec(AUTH_STUB);
   await pg.exec(readFileSync(RANKING_SQL, 'utf8'));
   await pg.exec(readFileSync(GRANTS_SQL, 'utf8'));
+  await pg.exec(readFileSync(POLISH_SQL, 'utf8'));
 
   const admin = async <T,>(sql: string, params: unknown[] = []) => (await pg.query<T>(sql, params)).rows;
   const asUser = async <T,>(id: string | null, sql: string, params: unknown[] = []) => {

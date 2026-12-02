@@ -1,27 +1,33 @@
-import answersData from './data/answers.json';
+import packedAnswers from 'virtual:answers';
 import guessesData from './data/guesses.json';
 import type { Answer } from './tools/words';
 import { VOWELS } from './core/jamo';
 import { mergeKeyColors, type Color } from './core/score';
 import { newGame, submitGuess, MAX_ROWS, WORD_LEN, type GameState } from './core/game';
-import { dayNumber, pickForDay } from './core/daily';
-import { getStore, loadDaily, saveDaily } from './core/storage';
+import { dayNumber, dayIndex } from './core/daily';
+import { getStore, loadDaily, saveDaily, loadHistory, recordDaily } from './core/storage';
+import { unpack } from './core/conceal';
+import { shareText } from './core/share';
 import { keyAction, keyLabel, TOUCH_ROWS } from './core/keymap';
 import { createOutbox, planDailySync, authTransition, shouldSendStart, type OutItem } from './core/sync';
 import { shouldReload } from './core/version';
 import { getApi, type Api } from './net/api';
 import { mountAuth } from './ui/auth';
 import { openRanking, type RankTab } from './ui/ranking';
+import { openStats } from './ui/stats';
 
 type Mode = 'daily' | 'practice';
 interface Play { answer: Answer; game: GameState; input: string[]; keyColors: Record<string, Color>; serverId?: number }
 
-const answers = answersData as Answer[];
+// 정답은 화면 코드에 뒤섞여 들어 있고, 쓸 줄만 그때 푼다(가볍게 숨기기)
+const ANSWER_COUNT = packedAnswers.length;
+const answerAt = (i: number): Answer => JSON.parse(unpack(packedAnswers[i], i));
 const words = new Set(guessesData as string[]);
 const isWord = (key: string) => words.has(key);
 const store = getStore();
 let today = dayNumber(new Date());
-let todayAnswer = pickForDay(today, answers);
+let todayIdx = dayIndex(today, ANSWER_COUNT);
+let todayAnswer = answerAt(todayIdx);
 
 const REVEAL_STEP = 110; // 칸마다 색이 찍히는 간격(ms)
 const REVEAL_MS = 380 + REVEAL_STEP * (WORD_LEN - 1);
@@ -81,18 +87,19 @@ function refreshDay(): boolean {
   const day = dayNumber(new Date());
   if (day === today) return false;
   today = day;
-  todayAnswer = pickForDay(today, answers);
+  todayIdx = dayIndex(today, ANSWER_COUNT);
+  todayAnswer = answerAt(todayIdx);
   plays.daily = startDaily();
   void syncDaily(); // 다른 기기에서 오늘 판을 이미 했으면 받아 온다
   return true;
 }
 
 function startPractice(): Play {
-  if (answers.length < 2) return newPlay(answers[0]);
-  let a: Answer;
-  do a = answers[Math.floor(Math.random() * answers.length)];
-  while (a.jamo === todayAnswer.jamo);
-  return newPlay(a);
+  if (ANSWER_COUNT < 2) return newPlay(answerAt(0));
+  let i: number;
+  do i = Math.floor(Math.random() * ANSWER_COUNT);
+  while (i === todayIdx);
+  return newPlay(answerAt(i));
 }
 
 // ---------- 입력 ----------
@@ -186,6 +193,8 @@ function renderModes() {
   $('mode-daily').textContent = today >= 1 ? `오늘 №${today}` : '오늘';
 }
 
+const COLOR_WORD: Record<Color, string> = { green: '맞음', yellow: '자리 다름', gray: '없음' };
+
 function renderBoard() {
   const { game, input } = plays[mode];
   boardEl.replaceChildren();
@@ -212,7 +221,7 @@ function renderBoard() {
       if (current && c === input.length) cell.classList.add('caret');
       rowEl.append(cell);
     }
-    rowEl.setAttribute('aria-label', done ? done.jamo.join(' ') : `${r + 1}번째 줄`);
+    rowEl.setAttribute('aria-label', done ? done.jamo.map((j, c) => `${j} ${COLOR_WORD[done.colors[c]]}`).join(', ') : `${r + 1}번째 줄`);
     boardEl.append(rowEl);
   }
 }
@@ -286,13 +295,63 @@ function renderResult() {
   resultEl.hidden = !over;
   keysEl.hidden = over;
   if (!over) return;
-  $('result-line').textContent = game.status === 'won' ? `맞혔어요! ${game.rows.length}/${MAX_ROWS}` : `정답은 ${answer.word}`;
+  if (mode === 'daily') recordToday();
+  $('result-line').textContent = game.status === 'won' ? `맞혔어요! ${game.rows.length}/${MAX_ROWS}` : `못 맞혔어요 X/${MAX_ROWS}`;
   $('result-word').textContent = answer.word;
   $('result-jamo').textContent = [...answer.jamo].join(' ');
   $('result-meaning').textContent = answer.meaning;
   $('result-btn').textContent = mode === 'practice' ? '새 문제' : '연습하러 가기';
   $('result-rank').hidden = !api;
 }
+
+/** 끝난 오늘 판을 이 기기 기록에 적는다(같은 날은 덮어씀) */
+function recordToday() {
+  const { game } = plays.daily;
+  if (game.status !== 'playing') recordDaily(store, today, game.rows.length, game.status === 'won');
+}
+
+// ---------- 공유·기록 ----------
+
+async function shareResult() {
+  const { game } = plays[mode];
+  if (game.status === 'playing') return;
+  const text = shareText({
+    label: mode === 'daily' ? `다섯 낱자 №${today}` : '다섯 낱자 연습',
+    colors: game.rows.map((row) => row.colors),
+    solved: game.status === 'won',
+    url: location.origin + import.meta.env.BASE_URL,
+  });
+  // 휴대폰은 공유 창, 컴퓨터는 복사
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return; // 사용자가 닫음
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('결과를 복사했어요');
+  } catch {
+    toast('복사하지 못했어요');
+  }
+}
+
+/** 내 기록: 로그인했으면 서버 기록, 아니면(또는 못 받으면) 이 기기 기록 */
+function showStats() {
+  recordToday();
+  const local = () => loadHistory(store);
+  openStats({
+    today,
+    load: api && userId ? () => api!.dailyHistory().catch(local) : async () => local(),
+    signedIn: !!userId,
+  });
+}
+
+$('result-share').addEventListener('click', () => void shareResult());
+$('result-stats').addEventListener('click', showStats);
+$('stats-open').addEventListener('click', showStats);
 
 // ---------- 시작 ----------
 
@@ -318,7 +377,7 @@ async function loadServerPractice(fresh: boolean) {
     }
     const cur = fresh ? null : await api.practiceCurrent();
     const next = cur ?? { ...(await api.practiceNew()), guesses: [] as string[] };
-    const play = newPlay(answers[next.answerIdx]);
+    const play = newPlay(answerAt(next.answerIdx));
     play.serverId = next.id;
     for (const g of next.guesses) apply(play, [...g]);
     plays.practice = play;
@@ -379,6 +438,7 @@ function onAuthChange(id: string | null, nick: string | null) {
 
 /** 순위 종이. 보낼 줄을 먼저 보내야 서버가 "오늘을 끝냈다"고 안다. */
 async function showRanking(tab?: RankTab) {
+  if (!busy && refreshDay()) render(); // 자정을 넘긴 탭: 날짜부터 맞춘다
   await outbox.flush();
   openRanking(api, {
     today,
@@ -419,9 +479,13 @@ help.addEventListener('click', (e) => {
 window.addEventListener('keydown', (e) => {
   // 창이 열려 있거나 글 상자에 쓰는 중이면 게임 입력으로 받지 않는다
   if (document.querySelector('dialog[open]') || (e.target as HTMLElement).closest?.('input, textarea')) return;
+  // Tab 으로 고른 버튼은 Enter·Space 를 자기가 받는다(눌러서 포커스만 남은 버튼은 게임이 받는다)
+  const target = e.target as HTMLElement;
+  if ((e.key === 'Enter' || e.key === ' ') && target.matches?.('button:focus-visible')) return;
   const a = keyAction(e);
   if (!a) return;
   e.preventDefault();
+  if (a.type === 'enter' && e.repeat) return; // 누르고 있으면 한 번만
   if (a.type === 'enter') enter();
   else if (a.type === 'back') backspace();
   else typeJamo(a.jamo);
@@ -456,14 +520,19 @@ for (const ev of ['visibilitychange', 'pageshow', 'focus']) {
   });
 }
 
+// 창이 닫히면 포커스가 창을 연 버튼으로 돌아온다. 그대로 두면 다음 Enter 가 그 버튼을 다시 누르므로 풀어 둔다.
+document.addEventListener('close', () => setTimeout(() => {
+  if (!document.querySelector('dialog[open]')) (document.activeElement as HTMLElement | null)?.blur();
+}), true);
+
 buildKeys();
 render();
 void checkVersion();
+let seenHelp = false;
 try {
-  if (!localStorage.getItem('jamo-word:seen-help')) {
-    help.showModal();
-    localStorage.setItem('jamo-word:seen-help', '1');
-  }
+  seenHelp = !!localStorage.getItem('jamo-word:seen-help');
+  localStorage.setItem('jamo-word:seen-help', '1');
 } catch {
-  // 저장소를 못 쓰면 도움말을 매번 띄우지 않는다
+  // 저장소를 못 쓰면 처음인지 알 수 없어 열 때마다 띄운다
 }
+if (!seenHelp) help.showModal();

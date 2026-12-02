@@ -193,5 +193,37 @@ test('탈퇴하면 프로필·판·댓글 모두 지워진다', async () => {
 test('손님(anon)은 게임 함수를 못 부른다', async () => {
   await expect(guess(null as unknown as string, NAMUL)).rejects.toThrow('not_logged_in');
   await expect(db.asUser(null, 'select * from practice_new()')).rejects.toThrow('not_logged_in');
-  expect(await db.asUser(null, 'select * from answers')).toHaveLength(2);
+});
+
+test('정답 표는 손님도 로그인 사용자도 못 읽는다(서버 함수는 그대로 채점)', async () => {
+  await expect(db.asUser(null, 'select * from answers')).rejects.toThrow();
+  await expect(db.asUser(A, 'select * from answers')).rejects.toThrow();
+  expect((await guess(A, PYEON))[0].solved).toBe(true);
+  expect(await db.asUser(null, 'select * from dict_words')).toHaveLength(3);
+});
+
+test('오늘 끝낸 사람 수: 누가인지 없이 수만, 로그인 사용자만', async () => {
+  const count = async () => (await db.asUser<{ n: number }>(C, 'select daily_finished_count(1) as n'))[0].n;
+  expect(await count()).toBe(0);
+  await finishToday(A);
+  await guess(B, NAMUL); // 하는 중은 안 셈
+  expect(await count()).toBe(1);
+  await expect(db.asUser(null, 'select daily_finished_count(1)')).rejects.toThrow();
+});
+
+test('공백만 있는 댓글은 거절(유니코드 공백·한글 채움 문자 포함)', async () => {
+  await finishToday(A);
+  const say = (body: string) => db.asUser(A, 'insert into comments (day, board_user, author, body) values (1, $1, $1, $2)', [A, body]);
+  for (const body of ['   ', '　　', 'ㅤ', '​  ']) await expect(say(body)).rejects.toThrow();
+  await say(' 좋다 ');
+  expect(await db.asUser(A, 'select * from comments')).toHaveLength(1);
+});
+
+test('닉네임: 유니코드 공백은 보통 공백 하나로, 앞뒤는 자름', async () => {
+  const set = (n: string) => db.asUser(D, 'select * from set_nickname($1)', [n]);
+  await db.addUser(D);
+  await expect(set('ㅤㅤㅤ')).rejects.toThrow('nickname_invalid');
+  await expect(set('　가​')).rejects.toThrow('nickname_invalid');
+  expect((await set('　나　　리 '))[0].nickname).toBe('나 리');
+  await expect(db.asUser(B, 'select * from set_nickname($1)', ['민​지'])).rejects.toThrow('nickname_taken');
 });

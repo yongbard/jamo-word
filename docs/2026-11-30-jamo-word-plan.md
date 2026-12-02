@@ -13,6 +13,7 @@
 ## Global Constraints
 
 - 프로젝트 경로 C:\Users\USER\Desktop\yongbeom\jamo_word_261130, 취미, JIRA 없음.
+- (2026-12-02 메모: 지금은 33자. 쌍자음 5와 ㅐㅒㅔㅖ 도 한 칸 — docs/2026-12-01-vowel-one-cell-design.md. 아래는 처음 계획 그대로 둔다.)
 - 쓰는 낱자는 기본 24개만: 자음 ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ, 모음 ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ. 겹낱자 쪼개기 표는 설계 문서 "규칙" 그대로.
 - 칸 수 5, 기회 6.
 - 색 이름은 코드에서 'green' | 'yellow' | 'gray'.

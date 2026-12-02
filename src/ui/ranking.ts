@@ -63,7 +63,12 @@ export function openRanking(api: Api | null, ctx: RankContext): void {
 
   // ---------- 오늘 ----------
   async function showToday() {
-    if (!ctx.finishedToday) return note('오늘 단어를 끝내면 볼 수 있어요');
+    if (!ctx.finishedToday) {
+      const n = await api!.dailyFinishedCount(ctx.today).catch(() => null);
+      if (current !== 'today') return;
+      const who = n === null ? '' : n ? ` · 지금 ${n}명이 끝냈어요` : ' · 아직 끝낸 사람이 없어요';
+      return note(`오늘 단어를 끝내면 순위가 열려요${who}`);
+    }
     const [rows, comments] = await Promise.all([api!.todayBoard(ctx.today), api!.comments(ctx.today)]);
     if (current !== 'today') return;
     const ranked = orderToday(rows);
@@ -152,7 +157,8 @@ export function openRanking(api: Api | null, ctx: RankContext): void {
         el('span', { className: 'rank-name', textContent: r.nickname }),
         el('span', { className: 'rank-score', textContent: `${r.points}점` }),
         el('span', { className: 'rank-count', textContent: `맞힌 날 ${r.solvedDays}` })))));
-    const hint = el('p', { className: 'rank-note small', textContent: '맞히면 7 − 시도 수(1번 6점 … 6번 1점), 못 맞히면 0점. 월요일부터.' });
+    const hint = el('p', { className: 'rank-note small', textContent: '맞히면 7 − 시도 수(1번 6점 … 6번 1점), 못 맞히면 0점. 월요일부터.' +
+      (ctx.finishedToday || lastWeek ? '' : ' 오늘 점수는 오늘 단어를 끝내면 보여요.') });
     body.replaceChildren(rows.length ? list : el('p', { className: 'rank-note', textContent: '아직 아무도 없어요' }), hint, toggle);
   }
 

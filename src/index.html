@@ -6,6 +6,19 @@
   <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#1b1d21" media="(prefers-color-scheme: dark)" />
   <meta name="description" content="자음·모음 다섯 개로 된 낱말을 여섯 번 안에 맞히는 놀이" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="다섯 낱자" />
+  <meta property="og:title" content="다섯 낱자" />
+  <meta property="og:description" content="자음·모음 다섯 개로 된 낱말을 여섯 번 안에 맞히는 놀이. 오늘의 단어는 하루에 하나." />
+  <meta property="og:url" content="https://yongbard.github.io/jamo-word/" />
+  <meta property="og:image" content="https://yongbard.github.io/jamo-word/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="다섯 낱자" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect x=%222%22 y=%222%22 width=%2228%22 height=%2228%22 rx=%223%22 fill=%22%23b8432e%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2219%22 font-weight=%22900%22 text-anchor=%22middle%22 fill=%22%23fff6ee%22 font-family=%22serif%22%3E%EB%82%B1%3C/text%3E%3C/svg%3E" />
   <title>다섯 낱자</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -24,10 +37,13 @@
           <div class="auth" id="auth"></div>
         </div>
       </div>
-      <nav class="modes" aria-label="모드">
-        <button type="button" class="mode" data-mode="daily" id="mode-daily">오늘</button>
-        <button type="button" class="mode" data-mode="practice">연습</button>
-      </nav>
+      <div class="mode-row">
+        <nav class="modes" aria-label="모드">
+          <button type="button" class="mode" data-mode="daily" id="mode-daily">오늘</button>
+          <button type="button" class="mode" data-mode="practice">연습</button>
+        </nav>
+        <button type="button" class="stats-open" id="stats-open">내 기록</button>
+      </div>
     </header>
 
     <main class="stage">
@@ -41,8 +57,12 @@
       <p class="result-jamo" id="result-jamo"></p>
       <p class="result-meaning" id="result-meaning"></p>
       <div class="result-actions">
-        <button type="button" class="plain-btn" id="result-rank" hidden>순위 보기</button>
-        <button type="button" class="ink-btn" id="result-btn"></button>
+        <button type="button" class="ink-btn" id="result-share">결과 공유</button>
+        <button type="button" class="plain-btn" id="result-btn"></button>
+      </div>
+      <div class="result-links">
+        <button type="button" class="link-btn" id="result-stats">내 기록</button>
+        <button type="button" class="link-btn" id="result-rank" hidden>순위 보기</button>
       </div>
     </section>
 

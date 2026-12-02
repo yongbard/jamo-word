@@ -75,3 +75,16 @@
 - 사용자 결정: 계정까지 모두 삭제(배포 뒤 SQL Editor 에서 사용자가 실행).
 - 배포(사용자 승인): main 합침(시험 81개), push 8f7b458, run 46592288830 성공. 배포 사이트 version.json 의 id 8f7b4581e589 와 화면 스크립트의 빌드 번호·저장 키 jamo-word:daily:v2 확인.
 - 계정 초기화(사용자 요청 "계정까지 모두 삭제", Claude 가 Chrome 으로 Supabase SQL Editor 에서 실행): delete from auth.users. 지운 뒤 users·profiles·daily_games·practice_games·comments 모두 0 확인. 지우기 전에는 닉네임 용바드·yongbard·용뱀이컷·운영자2 가 있었음.
+
+## 2026-12-02 고도화 묶음 (브랜치 feat/polish)
+
+- 요청: 고도화할 것 제안 → "다 해주세요", 정답 숨기기는 A(가볍게), "바로 시작". 설계 docs/2026-12-02-polish-design.md.
+- 결과 공유: 결과 칸 "결과 공유" 버튼. "다섯 낱자 №N 시도/6"(진 판 X/6, 연습은 "다섯 낱자 연습") + 🟩🟨⬜ + 주소, 정답 낱자 없음. 터치 기기는 공유 창, 컴퓨터는 클립보드(src/core/share.ts).
+- 내 기록: 탭 줄 오른쪽 "내 기록"과 결과 칸 링크 → 창(판 수, 맞힌 비율, 지금 연속, 최고 연속, 줄별 막대·오늘 강조). 비회원은 이 기기(jamo-word:history:v1), 회원은 서버 daily_games(src/core/stats.ts, src/ui/stats.ts, api.dailyHistory).
+- 링크 미리보기·홈 화면에 추가: index.html 에 og·twitter 태그, src/public/ 에 og.png(1200×630), manifest.webmanifest, 아이콘 192·512·maskable 512·apple 180. 그림은 src/tools/images/*.html 을 headless Chrome 으로(npm run images).
+- 정답 가볍게 숨기기: 화면 코드에는 정답 줄을 번호로 뒤섞어 넣음(vite 플러그인 conceal-answers, src/core/conceal.ts), 빌드 결과에서 뜻 1,091개·정답 단어가 안 보임 확인(겹친 3개는 UI 문구 취소·가입·오늘). 오늘 판 저장에는 정답 대신 지문(예전 저장도 읽음). 서버 answers 표 읽기 닫음.
+- 서버 마이그레이션 supabase/migrations/20261202000000_polish.sql: answers 정책·권한 회수, daily_finished_count(day)(로그인 사용자만), clean_text(보이지 않는 글자 지움·유니코드 공백 → 공백 하나·앞뒤 자름), 공백만 있는 댓글 거절, set_nickname 이 clean_text 사용. 아직 Supabase 에 적용 안 함.
+- 순위: 오늘을 안 끝냈으면 "오늘 단어를 끝내면 순위가 열려요 · 지금 N명이 끝냈어요", 주간 탭에 "오늘 점수는 오늘 단어를 끝내면 보여요". 순위를 열 때 날짜부터 맞춤(자정 넘긴 탭).
+- 작은 과제: 진 판 윗줄 "못 맞혔어요 X/6"(정답 두 번 안 나옴), Tab 으로 고른 버튼은 Enter·Space 를 받음, 창이 닫히면 포커스 풀기, Enter 누르고 있으면 경고 한 번, 저장소가 막혀도 놀이 방법 창, 노랑 칸 대비 2.41 → 3.43(밝음 #b3801a)·2.62 → 3.49(어두움 #ad7c17), 다 친 줄 화면 읽기 "ㄱ 없음, ㅏ 자리 다름 …", 대기열은 모르는 서버 오류(코드 있음)를 세 번째에 버림(src/net/api.ts toApiError, src/core/sync.ts), 첫 계획 문서에 33자 메모.
+- 확인: 시험 92개(SQL 22개 포함), 타입 검사, 빌드. headless Chrome(가짜 서버) 21개 통과: 390×664 밝음 맞히기·공유·기록·키, 375×548 어두움 지기, 저장소 막힘, 로그인 순위 문구·서버 기록. vite preview 로 배포 빌드에서 정답 풀기·예전 저장 이어 가기·manifest·아이콘 확인.
+- 고친 것(확인 중 발견): "기록" 버튼을 머리에 두니 10자 닉네임에서 375px 머리가 넘침 → 탭 줄 오른쪽 "내 기록"으로 옮김. 320px 에서 10자 닉네임이면 넘치는 것은 전부터 있던 것(남김).

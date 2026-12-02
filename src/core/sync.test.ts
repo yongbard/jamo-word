@@ -80,3 +80,21 @@ test('시작은 로그인 상태에서 그날 첫 낱자일 때만 보낸다', (
   expect(shouldSendStart({ ...base, inputLen: 2 })).toBe(false);
   expect(shouldSendStart({ ...base, startSentDay: 1 })).toBe(false);
 });
+
+test('모르는 서버 오류는 세 번까지 다시 보내고 버린다(대기열이 멈추지 않게)', async () => {
+  const dropped: string[] = [];
+  const sent: string[] = [];
+  const box = createOutbox(async (i: OutItem) => {
+    if (i.kind === 'daily' && i.guess === 'bad') throw new ApiError('server');
+    if (i.kind === 'daily') sent.push(i.guess);
+  }, (i, code) => dropped.push(code));
+  box.push({ kind: 'daily', day: 1, guess: 'bad' });
+  box.push({ kind: 'daily', day: 1, guess: 'next' });
+  await box.flush();
+  await box.flush();
+  expect(box.size()).toBe(2);
+  await box.flush();
+  expect(dropped).toEqual(['server']);
+  expect(sent).toEqual(['next']);
+  expect(box.size()).toBe(0);
+});

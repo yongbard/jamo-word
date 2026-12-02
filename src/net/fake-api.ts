@@ -28,6 +28,11 @@ export function makeFakeApi(): Api {
     { userId: 'u-minji', day: today - 1, guesses: [other, ans], solved: true, finished: true, untimed: false, startedAt: at(-86400), finishedAt: at(-86300) },
     { userId: 'u-cheolsu', day: today - 1, guesses: [other, other, other, ans], solved: true, finished: true, untimed: true, startedAt: null, finishedAt: at(-86000) },
   ];
+  // '시험' 계정의 지난 기록(내 기록 창 확인용): 4일 전부터 어제까지, 3일 전은 못 맞힘
+  for (const [back, tries, solved] of [[4, 4, true], [3, 6, false], [2, 3, true], [1, 2, true]] as const) {
+    games.push({ userId: 'u-test', day: today - back, guesses: [...Array(tries - 1).fill(other), solved ? ans : other], solved, finished: true,
+      untimed: false, startedAt: at(-86400 * back), finishedAt: at(-86400 * back + 90) });
+  }
   const comments: Comment[] = [
     { id: 1, day: today, boardUser: 'u-minji', author: 'u-cheolsu', nickname: '철수', body: '세 번 만에? 첫 줄 운 좋다', createdAt: at(500) },
     { id: 2, day: today, boardUser: 'u-minji', author: 'u-minji', nickname: '민지', body: '실력이지 ㅎㅎ', createdAt: at(560) },
@@ -132,6 +137,11 @@ export function makeFakeApi(): Api {
       if (guess === answers[p.answerIdx].jamo) p.status = 'won'; else if (p.guesses.length >= 6) p.status = 'lost';
       if (p.status !== 'playing') p.finishedAt = new Date().toISOString();
     },
+    async dailyHistory() {
+      if (w.__fakeNet === 'down') throw new ApiError('network');
+      return games.filter((g) => g.userId === me && g.finished).map((g) => ({ day: g.day, tries: g.guesses.length, solved: g.solved }));
+    },
+    async dailyFinishedCount(day) { need(); return games.filter((g) => g.day === day && g.finished).length; },
     async todayBoard(day): Promise<TodayRow[]> {
       need(); await tick();
       return games.filter((g) => g.day === day && (g.userId === me || finished(day)))

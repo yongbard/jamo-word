@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<!-- 앱 아이콘. 주소 ?size=512 (&mask=1 이면 가장자리까지 채움, 글자는 가운데 안전 영역). npm run images 로 만든다. -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&display=block" rel="stylesheet" />
+<style>
+  html, body { margin: 0; overflow: hidden; background: transparent; }
+  .seal { display: grid; place-items: center; background: #b8432e; color: #fff6ee; font-family: 'Noto Serif KR', serif; font-weight: 900; }
+</style>
+</head>
+<body>
+  <div class="seal" id="seal">낱</div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const size = Number(q.get('size') ?? 512);
+    const mask = q.has('mask');
+    const s = document.getElementById('seal').style;
+    s.width = s.height = size + 'px';
+    s.fontSize = Math.round(size * (mask ? 0.5 : 0.66)) + 'px';
+    s.lineHeight = '1';
+    s.borderRadius = mask ? '0' : Math.round(size * 0.12) + 'px';
+  </script>
+</body>
+</html>

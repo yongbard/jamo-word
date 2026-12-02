@@ -7,9 +7,13 @@ export function dayNumber(now: Date): number {
   return Math.floor((now.getTime() + KST_MS) / DAY_MS) - DAY_ONE + 1;
 }
 
+/** 그날 정답의 번호(목록 길이 n 을 돈다) */
+export function dayIndex(day: number, n: number): number {
+  return (((day - 1) % n) + n) % n;
+}
+
 export function pickForDay<T>(day: number, list: T[]): T {
-  const n = list.length;
-  return list[(((day - 1) % n) + n) % n];
+  return list[dayIndex(day, list.length)];
 }
 
 /** 그 주 월요일의 번호. 0번(2026-11-30)이 월요일. */

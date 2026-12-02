@@ -3,20 +3,23 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { idToEmail } from '../core/loginid';
 import { dayStartIso } from '../core/daily';
 import type { TodayRow, PracticeRow } from '../core/rank';
+import type { DayRecord } from '../core/storage';
 
 const SERVER_CODES = [
   'not_logged_in', 'no_profile', 'wrong_day', 'not_a_word', 'game_over', 'already_played',
   'nickname_invalid', 'nickname_taken', 'no_game',
 ];
 
-/** code 는 서버가 거절한 이유(SERVER_CODES) 또는 'network'(다시 보내 볼 만한 것) */
+/** code 는 서버가 거절한 이유(SERVER_CODES), 'network'(다시 보내 볼 만한 것), 'server'(코드는 있지만 모르는 서버 오류) */
 export class ApiError extends Error {
   constructor(public code: string) {
     super(code);
   }
 }
 
-const toApiError = (message: string) => new ApiError(SERVER_CODES.find((c) => message.includes(c)) ?? 'network');
+/** 연결이 안 되면 supabase-js 는 code 가 빈 오류를 준다. 서버가 답한 오류에는 code 가 있다. */
+export const toApiError = (error: { message: string; code?: string }) =>
+  new ApiError(SERVER_CODES.find((c) => error.message.includes(c)) ?? (error.code ? 'server' : 'network'));
 
 export interface Comment { id: number; day: number; boardUser: string; author: string; nickname: string; body: string; createdAt: string }
 export interface WeeklyRow { userId: string; nickname: string; points: number; solvedDays: number; totalTries: number }
@@ -38,6 +41,10 @@ export interface Api {
   practiceNew(): Promise<{ id: number; answerIdx: number }>;
   practiceCurrent(): Promise<{ id: number; answerIdx: number; guesses: string[] } | null>;
   practiceGuess(id: number, guess: string): Promise<void>;
+  /** 내가 끝낸 오늘의 단어들(내 기록 창) */
+  dailyHistory(): Promise<DayRecord[]>;
+  /** 그날 오늘의 단어를 끝낸 사람 수 */
+  dailyFinishedCount(day: number): Promise<number>;
   todayBoard(day: number): Promise<TodayRow[]>;
   comments(day: number): Promise<Comment[]>;
   addComment(day: number, boardUser: string, body: string): Promise<void>;
@@ -55,12 +62,12 @@ export function createApi(client: SupabaseClient | null): Api | null {
 
   async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
     const { data, error } = await sb.rpc(fn, args);
-    if (error) throw toApiError(error.message);
+    if (error) throw toApiError(error);
     return data as T;
   }
-  async function rows<T>(q: PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T> {
+  async function rows<T>(q: PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>): Promise<T> {
     const { data, error } = await q;
-    if (error) throw toApiError(error.message);
+    if (error) throw toApiError(error);
     return data as T;
   }
   async function uid(): Promise<string | null> {
@@ -75,7 +82,7 @@ export function createApi(client: SupabaseClient | null): Api | null {
       const { error } = await sb.auth.signUp({ email: idToEmail(id), password });
       if (!error) return 'ok';
       if (error.code === 'user_already_exists' || error.message.includes('already registered')) return 'taken';
-      throw toApiError(error.message);
+      throw toApiError({ message: error.message });
     },
     async signIn(id, password) {
       const { error } = await sb.auth.signInWithPassword({ email: idToEmail(id), password });
@@ -85,7 +92,7 @@ export function createApi(client: SupabaseClient | null): Api | null {
     },
     async changePassword(password) {
       const { error } = await sb.auth.updateUser({ password });
-      if (error) throw toApiError(error.message);
+      if (error) throw toApiError({ message: error.message });
     },
     async signOut() {
       await sb.auth.signOut();
@@ -140,6 +147,16 @@ export function createApi(client: SupabaseClient | null): Api | null {
     },
     async practiceGuess(id, guess) {
       await rpc('practice_guess', { p_id: id, p_guess: guess });
+    },
+    async dailyHistory() {
+      const id = await uid();
+      if (!id) return [];
+      const r = await rows<{ day: number; guesses: string[]; solved: boolean }[]>(
+        sb.from('daily_games').select('day, guesses, solved').eq('user_id', id).eq('finished', true));
+      return r.map((x) => ({ day: x.day, tries: x.guesses.length, solved: x.solved }));
+    },
+    async dailyFinishedCount(day) {
+      return rpc<number>('daily_finished_count', { p_day: day });
     },
     async todayBoard(day) {
       type R = { user_id: string; guesses: string[]; solved: boolean; finished: boolean; untimed: boolean;
