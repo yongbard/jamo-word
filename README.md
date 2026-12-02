@@ -70,7 +70,7 @@ jamo_word_261130/
     └── tools/words.ts, build-words.ts, seed-sql.ts    사전 → 단어 목록 → SQL
         tools/render-images.ts, images/og.html, icon.html   미리보기 그림·아이콘(headless Chrome)
 ```
-시험은 각 모듈 옆 {이름}.test.ts (92개, 서버 SQL 시험 포함). core/daily.test.ts 가 정답 순서(앞 1,091개)를 지문으로 고정한다.
+시험은 각 모듈 옆 {이름}.test.ts (100개, 서버 SQL 시험 포함). core/daily.test.ts 가 정답 순서(앞 1,091개)를 지문으로 고정한다.
 
 ## 실행
 
