@@ -17,7 +17,7 @@
 - 2026-12-01 참여(닉네임 + 로그인 코드)·순위(오늘·이번 주·연습 연승)·댓글: 설계 docs/2026-12-01-ranking-design.md, 계획 docs/2026-12-01-ranking-plan.md. main 합침, 배포됨(2026-12-01).
 - 2026-12-01 로그인을 아이디·비밀번호로 바꿈(로그인 코드 없앰). 처음 열면 로그인 창, 비회원으로 계속 가능. 설계 docs/2026-12-01-id-login-design.md, 계획 docs/2026-12-01-id-login-plan.md. main 합침, 배포됨(2026-12-01).
 - 2026-12-01 옛 화면 막기: 배포된 빌드(version.json)가 화면과 다르면 자동 새로고침, 저장된 오늘 판은 정답이 다르면 버림, 정답 순서(앞 1,091개)를 시험으로 고정. main 합침, 배포됨.
-- 2026-12-02 고도화(main 합침, 배포됨 2026-12-02): 결과 공유, 내 기록(통계), 링크 미리보기(OG), 홈 화면에 추가(manifest·아이콘), 정답 가볍게 숨기기(화면 코드·저장소·서버 표), 순위 문구에 끝낸 사람 수, 작은 과제 묶음. 설계 docs/2026-12-02-polish-design.md. Supabase 에 20261202000000_polish.sql 은 아직 적용 안 함(적용 전: 끝낸 사람 수 안 나옴, 정답 표 열려 있음).
+- 2026-12-02 고도화(main 합침, 배포됨 2026-12-02): 결과 공유, 내 기록(통계), 링크 미리보기(OG), 홈 화면에 추가(manifest·아이콘), 정답 가볍게 숨기기(화면 코드·저장소·서버 표), 순위 문구에 끝낸 사람 수, 작은 과제 묶음. 설계 docs/2026-12-02-polish-design.md. Supabase 에 20261202000000_polish.sql 적용함(2026-12-02).
 
 ## 데이터
 
@@ -95,5 +95,5 @@ npx supabase db push   마이그레이션을 Supabase 에 적용 (처음 한 번
 ## 경로
 
 - 로컬: C:\Users\USER\Desktop\yongbeom\jamo_word_261130
-- 서버: Supabase 프로젝트 jamo-word (Northeast Asia (Seoul), https://cbydwawdmoboopstzijv.supabase.co). 마이그레이션은 SQL Editor 에 붙여 넣어 적용함(ranking → words → grants 순), 배포 빌드는 GitHub 레포 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 사용
+- 서버: Supabase 프로젝트 jamo-word (Northeast Asia (Seoul), https://cbydwawdmoboopstzijv.supabase.co). 마이그레이션은 SQL Editor 에 붙여 넣어 적용함(ranking → words → grants → polish 순), 배포 빌드는 GitHub 레포 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY 사용
 - 배포: https://yongbard.github.io/jamo-word/ (공개 레포 https://github.com/yongbard/jamo-word). main push 시 Actions 가 시험·빌드 후 자동 배포.
